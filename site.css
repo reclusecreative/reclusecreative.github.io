@@ -74,7 +74,7 @@ html.intro body{overflow:hidden}
 #intro .iw .sub{color:#9a96a8}
 #intro .beam{opacity:0;animation:fadeIn .45s ease-out .1s forwards}
 #intro .shadow{transform:translateY(-360px);animation:shadowDown 3.9s linear .4s forwards}
-#intro .cute{transform:translateY(-240px);animation:cuteDown 2.77s linear 1.53s forwards}
+#intro .cute,#intro .cuteHole{transform:translateY(-240px);animation:cuteDown 2.77s linear 1.53s forwards}
 #intro .skipbtn{position:absolute;right:16px;bottom:16px;font:inherit;font-size:14px;color:#9a96a8;background:none;border:1px solid #33343f;border-radius:999px;padding:6px 14px;cursor:pointer}
 #intro .stage{display:flex;flex-direction:column;align-items:center;animation:fadeOut .3s ease-in 4.75s forwards}
 #intro.out{animation:lightsUp .3s ease-in forwards}
