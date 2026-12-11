@@ -70,14 +70,25 @@ localStorage.setItem('rcs-intro','1');d.classList.add('intro')}catch(e){}})();
 <script>
 (function(){var d=document.documentElement,el=document.getElementById('intro');
 function end(){d.classList.remove('intro')}
-function skip(){if(!d.classList.contains('intro'))return;el.classList.add('out');setTimeout(end,320)}
+function skip(){if(!d.classList.contains('intro'))return;if(typeof hush==='function')hush();el.classList.add('out');setTimeout(end,320)}
 el.addEventListener('click',skip);
 document.addEventListener('keydown',function(e){if(e.key==='Escape'||e.key===' '||e.key==='Enter')skip()});
 el.addEventListener('animationend',function(e){if(e.target===el&&e.animationName==='lightsUp')end()});
 var b=document.getElementById('lightsOff');
 if(b)b.addEventListener('click',function(){el.classList.remove('out');var n=el.cloneNode(true);el.parentNode.replaceChild(n,el);el=n;
 el.addEventListener('click',skip);el.addEventListener('animationend',function(e){if(e.target===el&&e.animationName==='lightsUp')end()});
-scrollTo(0,0);d.classList.add('intro')});
+scrollTo(0,0);d.classList.add('intro');sfx()});
+var ac=null;
+function sfx(){try{var A=window.AudioContext||window.webkitAudioContext;if(!A)return;if(ac)ac.close();ac=new A();var t=ac.currentTime;
+var nb=ac.createBuffer(1,ac.sampleRate*0.03,ac.sampleRate),nd=nb.getChannelData(0);for(var k=0;k<nd.length;k++)nd[k]=(Math.random()*2-1)*Math.pow(1-k/nd.length,6);
+[0,0.06].forEach(function(o,j){var src=ac.createBufferSource();src.buffer=nb;var hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=j?2200:1400;var g=ac.createGain();g.gain.value=j?0.35:0.55;src.connect(hp);hp.connect(g);g.connect(ac.destination);src.start(t+o)});
+var b=t+4.45,os=ac.createOscillator(),lf=ac.createOscillator(),ld=ac.createGain(),g2=ac.createGain();os.type='triangle';
+os.frequency.setValueAtTime(150,b);os.frequency.exponentialRampToValueAtTime(330,b+0.07);os.frequency.exponentialRampToValueAtTime(240,b+0.7);
+lf.frequency.value=11;ld.gain.setValueAtTime(60,b);ld.gain.exponentialRampToValueAtTime(2,b+0.7);lf.connect(ld);ld.connect(os.frequency);
+g2.gain.setValueAtTime(0.0001,b);g2.gain.exponentialRampToValueAtTime(0.32,b+0.02);g2.gain.exponentialRampToValueAtTime(0.0001,b+0.75);
+os.connect(g2);g2.connect(ac.destination);os.start(b);lf.start(b);os.stop(b+0.8);lf.stop(b+0.8)}catch(e){}}
+function hush(){if(ac){try{ac.close()}catch(e){}ac=null}}
+document.addEventListener('keydown',function(e){if(e.key==='Escape')hush()});
 })();
 </script>
 <script>
