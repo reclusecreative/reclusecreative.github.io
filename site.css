@@ -118,7 +118,7 @@ a.slide:hover .cta{background:#f6f1ea}
 }
 
 /* ---------- our story ---------- */
-.story{display:grid;grid-template-columns:140px minmax(0,1fr);gap:28px;align-items:center;max-width:760px;margin:64px auto 72px}
+.story{display:grid;grid-template-columns:140px minmax(0,1fr);gap:28px;align-items:center;max-width:760px;margin:64px auto 28px}
 .story svg{width:140px;height:auto;transform-origin:50% 0;animation:sway 6s ease-in-out infinite}
 .story h2{font-weight:800;font-size:32px;margin:0 0 12px}
 .bubble{position:relative;background:var(--cream);border-radius:24px;padding:22px 26px;font-size:21px;line-height:1.5}
@@ -174,3 +174,9 @@ a.slide:hover .cta{background:#f6f1ea}
 .free[hidden]{display:none}
 .free.on-dark{color:#d9e6e0;margin:10px 0 20px;font-size:17px}
 .free.on-dark .lbl{color:#fff}
+
+.tenets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;max-width:960px;margin:0 auto 72px}
+.tenets div{border-top:3px solid var(--rust);padding-top:14px}
+.tenets h3{font-weight:800;font-size:19px;line-height:1.25;margin:0 0 6px}
+.tenets p{margin:0;color:#3d2c23;font-size:16px}
+@media (max-width:720px){.tenets{grid-template-columns:1fr;gap:22px;margin-bottom:52px}}
