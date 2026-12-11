@@ -67,7 +67,7 @@ footer.site ul{display:flex;flex-wrap:wrap;gap:6px 18px;list-style:none;margin:0
 #intro{display:none}
 html.intro #intro{display:flex}
 html.intro body{overflow:hidden}
-#intro{position:fixed;inset:0;z-index:10;background:var(--night);flex-direction:column;align-items:center;justify-content:center;cursor:pointer;animation:lightsUp .7s ease-in 5.95s forwards}
+#intro{position:fixed;inset:0;z-index:10;background:var(--night);flex-direction:column;align-items:center;justify-content:center;cursor:pointer;animation:lightsUp .7s ease-in 4.95s forwards}
 #intro svg{width:min(92vw,560px);height:auto;overflow:hidden}
 #intro .iw{text-align:center;color:#e8e2d4;opacity:0;animation:fadeIn .6s ease-out 3.4s forwards}
 #intro .iw .word{font-size:clamp(48px,11vw,86px)}
@@ -76,14 +76,12 @@ html.intro body{overflow:hidden}
 #intro .shadow{transform:translateY(-360px);animation:shadowDown 3.9s linear .4s forwards}
 #intro .cute{transform:translateY(-240px);animation:cuteDown 2.77s linear 1.53s forwards}
 #intro .skipbtn{position:absolute;right:16px;bottom:16px;font:inherit;font-size:14px;color:#9a96a8;background:none;border:1px solid #33343f;border-radius:999px;padding:6px 14px;cursor:pointer}
-#intro .stage{display:flex;flex-direction:column;align-items:center;animation:fadeOut .3s ease-in 5.75s forwards}
+#intro .stage{display:flex;flex-direction:column;align-items:center;animation:fadeOut .3s ease-in 4.75s forwards}
 #intro.out{animation:lightsUp .3s ease-in forwards}
 #intro.out .stage{animation:fadeOut .15s ease-in forwards}
 @keyframes fadeOut{to{opacity:0}}
 @keyframes fadeIn{to{opacity:1}}
-#intro .jig{animation:jiggle .7s ease-in-out 4.45s both}
-/* both spiders jiggle together, then hold until 5.75s */
-@keyframes jiggle{0%,100%{transform:translateX(0)}15%{transform:translateX(-5px)}35%{transform:translateX(5px)}55%{transform:translateX(-4px)}75%{transform:translateX(3px)}90%{transform:translateX(-1px)}}
+
 @keyframes swing{0%,100%{transform:rotate(-1.5deg)}50%{transform:rotate(1.5deg)}}
 /* same speed: 360px in 3.4s and 240px in 2.27s (~106px/s); both land at 3.8s, then bob together */
 @keyframes shadowDown{0%{transform:translateY(-360px)}87.18%{transform:translateY(0)}93.6%{transform:translateY(7px)}100%{transform:translateY(0)}}
