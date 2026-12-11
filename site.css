@@ -164,4 +164,5 @@ a.slide:hover .cta{background:#f6f1ea}
 
 .free{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 10px;margin:16px 0 0;padding:0}
 .free span{background:var(--cream);border-radius:999px;padding:6px 16px;font-size:15px;color:#3d2c23}
-.free span:first-child{background:#e8f0dc;color:#2f4a1c;font-weight:800}
+.free span:nth-child(2){background:#e8f0dc;color:#2f4a1c;font-weight:800}
+.free .lbl{background:none;font-weight:800;color:var(--ink);padding-right:0}
