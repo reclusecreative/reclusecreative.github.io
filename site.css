@@ -58,7 +58,6 @@ footer.site ul{display:flex;flex-wrap:wrap;gap:6px 18px;list-style:none;margin:0
   .points{text-align:left;max-width:22em;margin-left:auto;margin-right:auto}
   .brand span{display:none}
   nav.site a{padding:6px 8px;font-size:15px}
-  nav.site li:last-child{display:none}
   .hang{width:112px}
 }
 @media (prefers-reduced-motion:reduce){.hang{animation:none}}
