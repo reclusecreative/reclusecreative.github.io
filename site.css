@@ -3,7 +3,7 @@
 @font-face{font-family:"Nunito";src:url("fonts/nunito-latin-800-normal.woff2") format("woff2");font-weight:800;font-display:swap}
 :root{--cream:#f6f1ea;--card:#fffdf9;--ink:#2a1d17;--soft:#6b5444;--rust:#9a5a35;--link:#7a3f22;--line:#e6dccf;--night:#121318}
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;scrollbar-gutter:stable}
 body{margin:0;background:#fff;color:var(--ink);font:600 17px/1.6 "Nunito",system-ui,-apple-system,"Segoe UI",sans-serif}
 a{color:var(--link);text-underline-offset:3px}
 a:hover{color:#4a2614}
