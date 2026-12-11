@@ -169,3 +169,8 @@ a.slide:hover .cta{background:#f6f1ea}
 .free svg{width:16px;height:16px;flex:none}
 .prism .tease{font-weight:800;font-size:clamp(22px,3.4vw,28px);margin-bottom:16px}
 @media (max-width:720px){.free{flex-direction:column;gap:8px}.free ul{display:grid;grid-template-columns:auto;gap:6px;text-align:left}.free li{white-space:nowrap}}
+
+.factsw{min-height:28px}
+.free[hidden]{display:none}
+.free.on-dark{color:#d9e6e0;margin:10px 0 20px;font-size:17px}
+.free.on-dark .lbl{color:#fff}
