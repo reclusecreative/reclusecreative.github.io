@@ -99,9 +99,9 @@ html.intro body{overflow:hidden}
 .s-leaf{background:#6e9a4a}
 .s-leaf .art{justify-self:center;width:min(230px,100%);border-radius:26px;border:6px solid #2a1d17;overflow:hidden;line-height:0;transform:rotate(3deg)}
 .s-leaf .art img{width:100%;height:auto}
-.s-prism{background:#2b2348;color:#ece8ff}
-.s-prism .cta{background:none;color:#ece8ff;border:1.5px solid #8f86c4}
-.s-prism svg{justify-self:center;width:min(300px,100%);height:auto}
+.s-prism{background:#0b1717;color:#e3efe9}
+.s-prism .cta{background:none;color:#e3efe9;border:1.5px solid #4fae86}
+.s-prism .cube{justify-self:center;width:min(330px,100%);height:auto;-webkit-mask-image:radial-gradient(closest-side,#000 78%,transparent);mask-image:radial-gradient(closest-side,#000 78%,transparent)}
 a.slide:hover .cta{background:#f6f1ea}
 .cnav{position:absolute;left:0;right:0;bottom:16px;display:flex;justify-content:center;align-items:center;gap:10px;z-index:2}
 .dot{width:12px;height:12px;border-radius:999px;border:0;padding:0;background:rgba(255,255,255,.45);cursor:pointer;transition:width .3s}
@@ -114,7 +114,7 @@ a.slide:hover .cta{background:#f6f1ea}
   .slide{grid-template-columns:1fr;text-align:center;padding:30px 24px 70px;align-content:start}
   .slide p{margin-left:auto;margin-right:auto}
   .s-leaf .art{width:170px;grid-row:1;margin-bottom:14px}
-  .s-prism svg{width:200px;grid-row:1}
+  .s-prism .cube{width:220px;grid-row:1}
 }
 
 /* ---------- our story ---------- */
@@ -138,15 +138,15 @@ a.slide:hover .cta{background:#f6f1ea}
 .store{display:inline-flex;flex-direction:column;background:var(--ink);color:#fff;border-radius:12px;padding:8px 16px;font-weight:800;line-height:1.2}
 .store small{font-weight:600;font-size:12px;color:#d8cfc4}
 @media (max-width:720px){.stores{justify-content:center}}
-.night{background:#2b2348;color:#ece8ff;border-radius:28px;margin:6px auto 56px;max-width:916px}
+.night{background:#0b1717;color:#e3efe9;border-radius:28px;margin:6px auto 56px;max-width:916px}
 .prism{text-align:center;padding:48px 24px 56px}
-.prism svg{display:block;margin:0 auto 6px;width:min(280px,70%);height:auto}
+.prism .cube{display:block;margin:0 auto 6px;width:min(420px,86%);height:auto;-webkit-mask-image:radial-gradient(closest-side,#000 80%,transparent);mask-image:radial-gradient(closest-side,#000 80%,transparent)}
 .prism h1{font-weight:800;font-size:clamp(44px,8vw,72px);line-height:1;margin:14px 0 10px}
 .prism p{font-size:19px;margin:0 auto 10px;max-width:30em}
-.prism a{color:#d6cfff}
-.prism .badge{display:inline-block;background:rgba(255,255,255,.14);border-radius:999px;padding:4px 14px;font-size:14px}
+.prism a{color:#8fe8c0}
+.prism .badge{display:inline-block;background:rgba(127,227,180,.14);border-radius:999px;padding:4px 14px;font-size:14px}
 .small{font-size:15px;color:var(--soft)}
-.prism .small{color:#b9b2e6}
+.prism .small{color:#9fbcb2}
 .facts{border-collapse:collapse;width:100%;margin:6px 0 12px}
 .facts th,.facts td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
 .facts th{width:34%;color:var(--soft);font-weight:600}
