@@ -1,0 +1,12 @@
+{
+ "adBreak": {
+  "every": 10,
+  "start": 10,
+  "gapMin": 15,
+  "afterAdMin": 5
+ },
+ "ads": {
+  "perDay": 3,
+  "dblPerDay": 3
+ }
+}
