@@ -67,7 +67,7 @@ footer.site ul{display:flex;flex-wrap:wrap;gap:6px 18px;list-style:none;margin:0
 #intro{display:none}
 html.intro #intro{display:flex}
 html.intro body{overflow:hidden}
-#intro{position:fixed;inset:0;z-index:10;background:var(--night);flex-direction:column;align-items:center;justify-content:center;cursor:pointer;animation:lightsUp .7s ease-in 4.95s forwards}
+#intro{position:fixed;inset:0;z-index:10;background:var(--night);flex-direction:column;align-items:center;justify-content:center;cursor:pointer;animation:lightsUp 1.2s ease-in 4.95s forwards}
 #intro svg{width:min(92vw,560px);height:auto;overflow:hidden}
 #intro .iw{text-align:center;color:#e8e2d4;opacity:0;animation:fadeIn .6s ease-out 3.4s forwards}
 #intro .iw .word{font-size:clamp(48px,11vw,86px)}
