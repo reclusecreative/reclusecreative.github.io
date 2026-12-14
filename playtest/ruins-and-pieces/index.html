@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Ruins &amp; Pieces">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<title>Ruins & Pieces mobile prototype 0.13</title>
+<title>Ruins & Pieces mobile prototype 0.14</title>
 <meta name="claude:search" content="A phone-first prototype of a mosaic restoration puzzle game. A short skippable story opens it, then eight levels teach rebuilding a broken tile, turning pieces, placing tiles against a worn reference, repairing cracked tiles and laying shards straight into a mosaic. A press-and-hold ring of restoration tools, Credits per level and a menu with a level list and story replay. Light marble table with a lapis and gold mosaic.">
 <style>
 :root{--bg:#ece6da;--panel:#f7f2e9;--ink:#2a2118;--muted:#5c4c3a;--accent:#e9b44c;--bronze:#7a4f0e;--accent-ink:#2a2118;--line:#b3a58c}
@@ -73,7 +73,7 @@ body.dark{background:#1b1510}
     <h2 id="ovT"></h2><p id="ovP"></p><div class="stats" id="ovS"></div>
     <div class="row"><button id="ovA">Play again</button><button id="ovB" class="primary"></button></div></div></div>
   <div id="menu" class="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="menuT">
-    <h2 id="menuT">Ruins &amp; Pieces</h2><p>Prototype 0.13 · <span id="credits"></span></p>
+    <h2 id="menuT">Ruins &amp; Pieces</h2><p>Prototype 0.14 · <span id="credits"></span></p>
     <div class="row"><button id="restart">Restart level</button><button id="replayStory">Replay story</button></div>
     <div id="levels"></div>
     <div class="row"><button id="fullBtn">Full screen</button><button id="unlockAll">Unlock all levels</button></div>
@@ -86,7 +86,7 @@ body.dark{background:#1b1510}
 <script>
 
 {
-const VERSION = '0.13';
+const VERSION = '0.14';
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* ---------- seeded randomness (E13) ---------- */
@@ -351,7 +351,7 @@ class Shards{
   gEnd(){const g=this.g;this.g=null;return g&&g.mode}
   home(p){return[this.bx+(p.lc+p.f.centroid[0])*this.S,this.by+(p.lr+p.f.centroid[1])*this.S]}
   drawRef(ctx,x,y,w,h){const st=this.st;ctx.drawImage(this.ref,(st.c0||0)*100,(st.r0||0)*100,this.C*100,this.RW*100,x,y,w,h)}
-  traySize(p){let m=0;for(const q of p.f.poly)m=Math.max(m,Math.abs(q[0]-p.f.centroid[0]),Math.abs(q[1]-p.f.centroid[1]));return Math.min(this.S||999,(this.cell-4)/(2*m))}
+  traySize(p){let m=0;for(const q of p.f.poly)m=Math.max(m,Math.abs(q[0]-p.f.centroid[0]),Math.abs(q[1]-p.f.centroid[1]));return Math.min(this.S||999,(this.cell-18)/(2*m))}
   place(snap){const u=this.unplaced();this.pages=Math.max(1,Math.ceil(u.length/this.per));this.page=Math.min(this.page,this.pages-1);
     for(const p of this.pieces){if(p.placed){[p.x,p.y]=this.home(p);p.s=this.S}}
     u.forEach((p,i)=>{const pg=Math.floor(i/this.per),k=i%this.per;p.x=this.tx+(k%this.cols+.5)*this.cell+(pg-this.page)*this.w;p.y=this.trayY+(Math.floor(k/this.cols)+.5)*this.cell;p.s=Math.min(this.S,this.traySize(p))});
