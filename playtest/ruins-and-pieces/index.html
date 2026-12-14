@@ -74,7 +74,7 @@ body.dark{background:#1b1510}
     <canvas id="sealC" width="320" height="320" aria-hidden="true"></canvas><h2 id="ovT"></h2><p id="ovP"></p><div class="stats" id="ovS"></div>
     <div class="row"><button id="ovA">Play again</button><button id="ovB" class="primary"></button></div></div></div>
   <div id="menu" class="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="menuT">
-    <h2 id="menuT">Ruins &amp; Pieces</h2><p>Prototype 0.21 · <span id="credits"></span></p>
+    <h2 id="menuT">Ruins &amp; Pieces</h2><p>Prototype 0.22 · <span id="credits"></span></p>
     <div class="row"><button id="restart">Restart level</button><button id="replayStory">Replay story</button></div>
     <div id="levels"></div>
     <div class="row"><button id="sealsBtn">Seals</button><button id="fullBtn">Full screen</button><button id="unlockAll">Unlock all levels</button></div>
@@ -82,6 +82,8 @@ body.dark{background:#1b1510}
   <div id="journal" class="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="jT">
     <h2 id="jT">Field journal · Seals</h2><p>Gold: no tools. Silver: 1 or 2 tool uses. Red: more. Replay a level to improve its seal.</p>
     <div id="sealGrid"></div><div class="row"><button id="jClose" class="primary">Close</button></div></div></div>
+  <div id="ask" class="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="askT">
+    <h2 id="askT">Tessa</h2><p id="askP"></p><div class="row"><button id="askNo"></button><button id="askYes" class="primary"></button></div></div></div>
   <div id="info" class="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="infoT">
     <h2 id="infoT"></h2><p id="infoP"></p><ul id="infoL"></ul><p id="infoX">Tap the reference picture to see it larger. Wrong drops send a piece back to the tray.</p>
     <div class="row"><button id="infoClose" class="primary">Got it</button></div></div></div>
@@ -90,7 +92,7 @@ body.dark{background:#1b1510}
 <script>
 
 {
-const VERSION = '0.21';
+const VERSION = '0.22';
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* ---------- seeded randomness (E13) ---------- */
@@ -472,9 +474,9 @@ class Shards{
 /* ---------- boss: the sundial ---------- */
 class Sundial{
   constructor(o){Object.assign(this,o);this.hour=7.5;this.year=.25;this.moon=.15;this.slots=[null,null,null];this.cur=0;this.redo=false;this.misses=0;this.done=false;this.open=0;this.drag=null;
-    this.H=.42;this.MOONMAX=70;this.CLUES=['At the zenith, the sun marks the first.','At the solstice, the second.','As the full moon rises, the shadow calls upon the key.'];this.SLOT=['First','Second','Key'];
+    this.H=.42;this.MOONMAX=54;this.stuck=0;this.hints=[0,0,0];this.fails=0;this.CLUES=['At the zenith, the sun marks the first.','At the solstice, the second.','As the full moon rises, the shadow calls upon the key.'];this.SLOT=['First','Second','Key'];
     const mk=(lab,x,y)=>({lab,x,y}),g=Math.asin(Math.tan(Math.atan(this.H/.95))/1)*0;const el=Math.atan(this.H/.95)*180/Math.PI,gg=Math.asin(el/this.MOONMAX)/Math.PI,dir=[-Math.cos(Math.PI*gg),Math.sin(Math.PI*gg)];
-    this.marks=[mk('X',0,.42),mk('Z',0,.196),mk('XI',0,.9),mk('II',dir[0]*.95,dir[1]*.95),mk('IV',.78,.42),mk('V',.55,.78),mk('VII',-.5,.78),mk('IX',.86,-.25)]}
+    this.marks=[mk('X',0,.42),mk('Z',0,.196),mk('XI',0,.9),{...mk('II',dir[0]*.95,dir[1]*.95),night:true,tol:.1},mk('IV',-.3,-.4),mk('V',.55,.78),mk('VII',-.5,.78),mk('IX',.86,-.25)]}
   elMax(){return 45+20*Math.cos(2*Math.PI*this.year)}
   illum(){return(1-Math.cos(2*Math.PI*this.moon))/2}
   body(){const h=this.hour;if(h>=6&&h<18){const f=(h-6)/12;return{night:false,f,el:this.elMax()*Math.sin(Math.PI*f),dir:[-Math.cos(Math.PI*f),Math.sin(Math.PI*f)],light:1}}
@@ -485,8 +487,8 @@ class Sundial{
     const top=this.skyY+this.skyH+12,bot=this.dY-this.R-10;this.rx=Math.min(w*.42,190,(bot-top)/0.9);this.ry=this.rx*.42;this.cx=w/2;this.cy=top+(bot-top)*.62;
     const gap=(w-6*this.R)/4;this.dials=['hour','year','moon'].map((k,i)=>({k,x:gap+this.R+i*(2*this.R+gap),y:this.dY}))}
   G(x,y){return[this.cx-x*this.rx,this.cy+y*this.ry]}
-  update(dt){if(this.done)this.open=Math.min(1,this.open+dt*.8)}
-  near(){const t=this.tip();if(!t||t[2]<.9)return null;return this.marks.find(m=>Math.hypot(m.x-t[0],m.y-t[1])<.055)||null}
+  update(dt){if(this.done){this.open=Math.min(1,this.open+dt*.8);return}if(!$('info').hidden||!$('ask').hidden||app.cut)return;this.stuck+=dt;if(this.stuck>90&&!this.offered){this.offered=true;offerNotes(this)}}
+  near(){const t=this.tip();if(!t||t[2]<.9)return null;const nt=this.body().night;return this.marks.find(m=>(!m.night||nt)&&Math.hypot(m.x-t[0],m.y-t[1])<(m.tol||.055))||null}
   seasonName(){const a=((this.year%1)+1)%1,d=k=>Math.min(Math.abs(a-k),1-Math.abs(a-k));return d(0)<.04?'Midsummer':d(.5)<.04?'Midwinter':d(.25)<.04||d(.75)<.04?'Equinox':a<.5?'Late summer, autumn':'Late winter, spring'}
   moonName(){const m=((this.moon%1)+1)%1,i=this.illum();return i>.97?'Full moon':i<.03?'New moon':Math.abs(i-.5)<.06?(m<.5?'First quarter':'Last quarter'):m<.5?(i<.5?'Waxing crescent':'Waxing gibbous'):(i<.5?'Waning crescent':'Waning gibbous')}
   drawMoon(ctx,x,y,r,m){const i=(1-Math.cos(2*Math.PI*m))/2;ctx.save();ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle='#3d4460';ctx.fill();
@@ -526,6 +528,10 @@ class Sundial{
     this.drawPanel(ctx);
     if(this.done){ctx.fillStyle=`rgba(20,14,9,${.5*this.open})`;ctx.fillRect(0,0,w,h);ctx.fillStyle='#f2c14e';ctx.font='600 22px system-ui,sans-serif';ctx.globalAlpha=this.open;ctx.fillText('The hatch grinds open…',w/2,h*.45);ctx.globalAlpha=1}
     ctx.textAlign='left'}
+  hintText(){return[["Zenith means the sun at its very highest.","Set the Hour dial to 12:00 and leave Season on an equinox.","The first carving is X."],
+    ["The villa restored the harvest floor. Which solstice brings the harvest sun?","Set Season to Midsummer, then the Hour to noon.","The second carving is Z."],
+    ["Only a full moon casts a shadow dark enough to read.","A full moon rises in the east as the sun sets. Set Moon to Full, then ease the Hour just past 18:00.","The key is II."]][this.cur]}
+  usedHints(){return this.hints.reduce((a,b)=>a+b,0)}
   full(){return this.slots.every(Boolean)&&!this.redo}
   drawPanel(ctx){const w=this.w,y0=this.pY,H=this.pH;ctx.save();
     rrect(ctx,10,y0,w-20,H,14);const pg=ctx.createLinearGradient(0,y0,0,y0+H);pg.addColorStop(0,'#f7f0de');pg.addColorStop(1,'#e6dac0');ctx.fillStyle=pg;ctx.shadowColor='rgba(60,40,20,.25)';ctx.shadowBlur=8;ctx.shadowOffsetY=2;ctx.fill();ctx.shadowColor='transparent';ctx.strokeStyle='#b8862e';ctx.lineWidth=2;ctx.stroke();
@@ -540,8 +546,8 @@ class Sundial{
     const bw=Math.max(96,w-20-12-(22+3*(sw+8))),bx=w-22-bw+0,lit=this.near(),lock=this.full(),en=lock||!!lit;
     rrect(ctx,bx,sy,bw,sh,12);ctx.fillStyle=en?'#e9b44c':'#e3d8c2';ctx.fill();ctx.strokeStyle=en?'#a8740f':'#c9bca3';ctx.lineWidth=1.5;ctx.stroke();
     ctx.fillStyle=en?'#2a2118':'#6e604e';ctx.font='600 15px system-ui,sans-serif';ctx.fillText(this.done?'Open!':lock?'Try lock':lit?`Record ${lit.lab}`:'Record',bx+bw/2,sy+sh/2+5);this.tryBtn=[bx,sy,bw,sh];ctx.restore()}
-  record(){const m=this.near();if(!m){toast('Turn the dials until the shadow lights a carving.');buzz(15);return}
-    this.slots[this.cur]=m.lab;this.redo=false;buzz([10,30,10]);toast(`Recorded ${m.lab} as the ${this.SLOT[this.cur].toLowerCase()}.`);const nx=this.slots.findIndex(v=>!v);if(nx>=0)this.cur=nx}
+  record(){const m=this.near();if(!m){toast('Turn the dials until the shadow lights a carving.');buzz(15);if(++this.fails===3&&!this.offered){this.offered=true;setTimeout(()=>offerNotes(this),900)}return}
+    this.slots[this.cur]=m.lab;this.redo=false;this.stuck=0;this.fails=0;this.offered=false;buzz([10,30,10]);toast(`Recorded ${m.lab} as the ${this.SLOT[this.cur].toLowerCase()}.`);const nx=this.slots.findIndex(v=>!v);if(nx>=0)this.cur=nx}
   inR(r,x,y){return x>=r[0]&&x<=r[0]+r[2]&&y>=r[1]&&y<=r[1]+r[3]}
   turn(d,x,y){let a=Math.atan2(x-d.x,-(y-d.y))/(2*Math.PI);a=(a+1)%1;
     if(d.k==='hour')this.hour=(a*24+12)%24;if(d.k==='year')this.year=a;if(d.k==='moon')this.moon=(a+.5)%1;
@@ -554,14 +560,14 @@ class Sundial{
   move(x,y){if(this.drag)this.turn(this.drag,x,y)}
   up(){this.drag=null}
   tryLock(){const v=this.slots.join('-');
-    if(v==='X-Z-II'){this.done=true;buzz([20,40,60]);toast('The first map piece!');const r={tools:this.misses<=1?0:this.misses<=3?1:3};setTimeout(()=>playCut(CUT_OUT,()=>levelDone(r)),RM.matches?300:1600);return}
-    this.misses++;buzz(30);this.slots=[null,null,null];this.cur=0;this.redo=false;if(this.misses===3)toast('Field notes: which solstice did this villa celebrate? Think of the wheat floor. And only a full moon casts a shadow dark enough.');else toast('The lock does not turn. Your notes are cleared. Start again from clue 1.')}
+    if(v==='X-Z-II'){this.done=true;buzz([20,40,60]);toast('The first map piece!');const u=this.usedHints()+(this.misses>2?1:0),r={tools:u};setTimeout(()=>playCut(CUT_OUT,()=>levelDone(r)),RM.matches?300:1600);return}
+    this.misses++;buzz(30);this.slots=[null,null,null];this.cur=0;this.redo=false;toast('The lock does not turn. Your notes are cleared. Start again from clue 1.');if(this.misses>=2){setTimeout(()=>offerNotes(this),1200)}}
 }
 
 /* ---------- game shell (mobile prototype) ---------- */
 const $=id=>document.getElementById(id),cv=$('c'),ctx=cv.getContext('2d');let DPR=1;
 const ART=makeArt(),PLAIN=makePlain();
-const LEVELS=[{"name": "First fragment", "kind": "shards", "cols": 1, "rows": 1, "c0": 1, "r0": 0, "pieces": "2-2", "rotate": false, "lines": true, "wear": 0, "seed": 31, "goal": "Goal: put the broken tile back in its frame.", "rules": ["Drag each piece from the tray into the frame.", "A piece clicks into place when it is in the right spot."], "how": "Drag both pieces from the tray into the frame.", "demo": "place"}, {"name": "Three pieces", "kind": "shards", "cols": 1, "rows": 1, "c0": 1, "r0": 1, "pieces": "3-3", "rotate": false, "lines": true, "wear": 0, "seed": 32, "goal": "Goal: rebuild a tile from three pieces.", "rules": ["Place a piece anywhere it belongs, in any order.", "Not sure where it goes? Leave it on the table and come back to it."], "how": "Place pieces in any order. Leave unsure pieces on the table."}, {"name": "Two tiles", "kind": "shards", "cols": 2, "rows": 1, "c0": 1, "r0": 2, "pieces": "2-3", "rotate": false, "lines": true, "wear": 0, "seed": 33, "goal": "Goal: rebuild two tiles side by side.", "rules": ["New: two pieces that fit snap together on the table. Move them as one.", "Set the joined pieces into the frame together.", "Drag a piece back to the tray to put it away."], "how": "Join pieces that fit on the table, then set them into the frame.", "demo": "join"}, {"name": "Turned pieces", "kind": "shards", "cols": 2, "rows": 2, "c0": 0, "r0": 0, "pieces": "2-3", "rotate": true, "lines": true, "wear": 0, "seed": 34, "goal": "Goal: rebuild four tiles, with pieces turned.", "rules": ["New: tap a piece to turn it a quarter turn, or twist two fingers.", "Tap a joined group to turn it as a whole.", "A piece only clicks in when it is the right way up."], "how": "Tap a piece to turn it, then drag it into place.", "demo": "turn"}, {"name": "Read the picture", "kind": "shards", "cols": 3, "rows": 2, "c0": 0, "r0": 2, "pieces": "2-3", "rotate": true, "lines": true, "ref": true, "wear": 0, "seed": 35, "goal": "Goal: rebuild six tiles using the reference.", "rules": ["New: the reference picture shows the finished floor. Tap it to see it larger.", "Pieces arrive turned from here on."], "how": "Match pieces to the reference picture. Tap a piece to turn it."}, {"name": "The full floor", "kind": "shards", "pieces": "2-3", "rotate": true, "lines": true, "ref": true, "tools": true, "wear": 1, "seed": 21, "goal": "Goal: rebuild the whole mosaic, all 12 tiles.", "rules": ["All 12 tiles, every piece turned, the reference starting to wear.", "New: hold an empty spot on the table, or tap ✦, for tools. Each has 3 uses.", "Pinch the board to zoom in."], "how": "Join, turn and place. Hold the table, or tap ✦, for tools.", "demo": "tools"}, {"name": "Lost lines", "kind": "shards", "pieces": "2-3", "rotate": true, "lines": false, "ref": true, "tools": true, "wear": 2, "seed": 22, "goal": "Goal: rebuild the mosaic with no tile lines.", "rules": ["The tile lines are gone and the reference is worn.", "A gold seal means no tools used."], "how": "No tile lines, a worn reference, and turned pieces. Use your tools when you need them."}, {"name": "Boss · The Sundial", "kind": "sundial", "seed": 0, "goal": "Goal: open the hatch beneath the sundial.", "rules": ["The riddle on the gnomon reads:", "“At the zenith, the sun marks the first. At the solstice, the second. As the full moon rises, the shadow calls upon the key.”", "Turn the brass dials: Hour moves the sun and moon, Season sets the time of year, Moon sets the moon phase.", "Work through the clues in order. When the shadow lights a carving, tap Record.", "With three carvings recorded, try the lock."], "how": "Solve one clue at a time: turn the dials until the shadow lights a carving, then tap Record."}];
+const LEVELS=[{"name": "First fragment", "kind": "shards", "cols": 1, "rows": 1, "c0": 1, "r0": 0, "pieces": "2-2", "rotate": false, "lines": true, "wear": 0, "seed": 31, "goal": "Goal: put the broken tile back in its frame.", "rules": ["Drag each piece from the tray into the frame.", "A piece clicks into place when it is in the right spot."], "how": "Drag both pieces from the tray into the frame.", "demo": "place"}, {"name": "Three pieces", "kind": "shards", "cols": 1, "rows": 1, "c0": 1, "r0": 1, "pieces": "3-3", "rotate": false, "lines": true, "wear": 0, "seed": 32, "goal": "Goal: rebuild a tile from three pieces.", "rules": ["Place a piece anywhere it belongs, in any order.", "Not sure where it goes? Leave it on the table and come back to it."], "how": "Place pieces in any order. Leave unsure pieces on the table."}, {"name": "Two tiles", "kind": "shards", "cols": 2, "rows": 1, "c0": 1, "r0": 2, "pieces": "2-3", "rotate": false, "lines": true, "wear": 0, "seed": 33, "goal": "Goal: rebuild two tiles side by side.", "rules": ["New: two pieces that fit snap together on the table. Move them as one.", "Set the joined pieces into the frame together.", "Drag a piece back to the tray to put it away."], "how": "Join pieces that fit on the table, then set them into the frame.", "demo": "join"}, {"name": "Turned pieces", "kind": "shards", "cols": 2, "rows": 2, "c0": 0, "r0": 0, "pieces": "2-3", "rotate": true, "lines": true, "wear": 0, "seed": 34, "goal": "Goal: rebuild four tiles, with pieces turned.", "rules": ["New: tap a piece to turn it a quarter turn, or twist two fingers.", "Tap a joined group to turn it as a whole.", "A piece only clicks in when it is the right way up."], "how": "Tap a piece to turn it, then drag it into place.", "demo": "turn"}, {"name": "Read the picture", "kind": "shards", "cols": 3, "rows": 2, "c0": 0, "r0": 2, "pieces": "2-3", "rotate": true, "lines": true, "ref": true, "wear": 0, "seed": 35, "goal": "Goal: rebuild six tiles using the reference.", "rules": ["New: the reference picture shows the finished floor. Tap it to see it larger.", "Pieces arrive turned from here on."], "how": "Match pieces to the reference picture. Tap a piece to turn it."}, {"name": "The full floor", "kind": "shards", "pieces": "2-3", "rotate": true, "lines": true, "ref": true, "tools": true, "wear": 1, "seed": 21, "goal": "Goal: rebuild the whole mosaic, all 12 tiles.", "rules": ["All 12 tiles, every piece turned, the reference starting to wear.", "New: hold an empty spot on the table, or tap ✦, for tools. Each has 3 uses.", "Pinch the board to zoom in."], "how": "Join, turn and place. Hold the table, or tap ✦, for tools.", "demo": "tools"}, {"name": "Lost lines", "kind": "shards", "pieces": "2-3", "rotate": true, "lines": false, "ref": true, "tools": true, "wear": 2, "seed": 22, "goal": "Goal: rebuild the mosaic with no tile lines.", "rules": ["The tile lines are gone and the reference is worn.", "A gold seal means no tools used."], "how": "No tile lines, a worn reference, and turned pieces. Use your tools when you need them."}, {"name": "Boss · The Sundial", "kind": "sundial", "seed": 0, "goal": "Goal: open the hatch beneath the sundial.", "rules": ["The riddle on the gnomon reads:", "“At the zenith, the sun marks the first. At the solstice, the second. As the full moon rises, the shadow calls upon the key.”", "Turn the brass dials: Hour moves the sun and moon, Season sets the time of year, Moon sets the moon phase.", "Work through the clues in order. When the shadow lights a carving, tap Record.", "With three carvings recorded, try the lock.", "Stuck? Tap ✦ to ask Tessa for her field notes. Each note costs 1 Research."], "how": "Solve one clue at a time: turn the dials until the shadow lights a carving, then tap Record."}];
 const STORY=[
  ['Long ago, master artists set whole worlds in stone, one tiny tile at a time.',0],
  ['Floods, quakes and thieves broke their mosaics and scattered the pieces across the earth.',1],
@@ -581,7 +587,7 @@ function setScene(s){hide('over');app.scene=s;const r=cv.getBoundingClientRect()
 const show=id=>$(id).hidden=false,hide=id=>$(id).hidden=true;
 function chrome(){const L=LEVELS[app.level],inRep=app.scene instanceof Repair&&app.repairFrom;
   $('back').hidden=!inRep;$('lvl').hidden=!!inRep||L.kind!=='tile';$('lvl').textContent=`Level ${app.level+1} · ${L.name}`;
-  $('tools').style.opacity=app.scene instanceof Shards&&L.tools?1:.45;
+  $('tools').style.opacity=(app.scene instanceof Shards&&L.tools)||app.scene instanceof Sundial?1:.45;
   $('hint').textContent=inRep?'Rebuild the tile, then it returns to the tray.':L.how}
 /* story */
 function storyArt(g,w,h,k){g.fillStyle='#120d09';g.fillRect(0,0,w,h);const H=Math.min(h*.62,w*1.1),W=H*.75,x=(w-W)/2,y=h*.08;
@@ -591,6 +597,16 @@ function storyArt(g,w,h,k){g.fillStyle='#120d09';g.fillRect(0,0,w,h);const H=Mat
   if(k===2){g.fillStyle='rgba(18,13,9,.72)';g.fillRect(x,y,W,H);g.strokeStyle='#e9b44c';g.lineWidth=3;g.beginPath();g.arc(w/2,y+H*.45,H*.18,0,7);g.stroke();g.beginPath();g.moveTo(w/2+H*.13,y+H*.58);g.lineTo(w/2+H*.27,y+H*.74);g.lineWidth=8;g.stroke()}
   if(k===0){g.fillStyle='rgba(18,13,9,.25)';g.fillRect(x,y,W,H)}
   g.restore();g.strokeStyle='#e9b44c55';g.lineWidth=2;g.strokeRect(x-6,y-6,W+12,H+12)}
+function askBox(t,p,no,yes,onYes,onNo){$('askT').textContent=t;$('askP').textContent=p;$('askNo').textContent=no;$('askNo').hidden=!no;$('askYes').textContent=yes;
+  $('askNo').onclick=()=>{hide('ask');onNo&&onNo()};$('askYes').onclick=()=>{hide('ask');onYes()};show('ask');$('askYes').focus()}
+function research(){return save.research==null?3:save.research}
+function offerNotes(sd,asked){if(sd.done)return;const tier=sd.hints[sd.cur];
+  if(tier>=3){toast(`Tessa's notes: ${sd.hintText()[2]}`);return}
+  askBox('Tessa',asked?'Should I check my field notes on this clue?':'This one is very challenging. Should I check my field notes?','Not yet','Check my notes',()=>{
+    const n=research();if(n<1){askBox('Tessa','No Research left. Solve a level with a gold seal to earn more.','','Keep going',()=>{});return}
+    askBox('Use 1 Research?',`You have ${n}. ${['A nudge','A direction','The answer'][tier]} for this clue. Using notes means this puzzle can earn a silver seal at best.`,'No, keep going','Use 1 Research',()=>{
+      save.research=n-1;persist();sd.hints[sd.cur]++;sd.stuck=0;sd.offered=false;const t=sd.hintText()[tier];sd.noteLine=t;
+      askBox(`Tessa's notes · ${['Nudge','Direction','Answer'][tier]}`,t,'','Got it',()=>{})})},()=>{sd.stuck=0})}
 const CUT_IN=[['The villa courtyard, at dusk. A sundial stands where the old floor ends.','dusk'],['Tessa: “A riddle, carved into the gnomon. And a hatch beneath it, sealed by three carvings.”','riddle'],['“One clue at a time, then. Record each carving the shadow touches.”','riddle']],
   CUT_OUT=[['The hatch grinds open. Cool air, and the smell of old stone.','hatch'],['Inside, wrapped in oilcloth: a piece of a map. The collectors will want this.','map']];
 function cutArt(g,w,h,k){const sk=g.createLinearGradient(0,0,0,h);sk.addColorStop(0,k==='dusk'?'#2b2440':'#120d09');sk.addColorStop(1,k==='dusk'?'#c9744a':'#2a1d12');g.fillStyle=sk;g.fillRect(0,0,w,h);
@@ -651,13 +667,13 @@ function playSeal(tier,k){const cv2=$('sealC'),g=cv2.getContext('2d'),S=cv2.widt
   const t0=performance.now();let thud=false;(function f(){const p=Math.min(1,(performance.now()-t0)/1400);if(!thud&&p>=.58){thud=true;buzz(25)}drawSeal(g,S,tier,k,p);if(p<1&&!$('over').hidden)requestAnimationFrame(f)})()}
 function openJournal(){hide('menu');const seals=save.seals||{};$('sealGrid').innerHTML=LEVELS.map((L,i)=>`<figure><canvas width="120" height="120" data-i="${i}"></canvas><figcaption>${i+1} · ${L.name}</figcaption></figure>`).join('');
   $('sealGrid').querySelectorAll('canvas').forEach(c=>{const i=+c.dataset.i;drawSeal(c.getContext('2d'),120,seals[i]||'none',i,1)});show('journal')}
-function levelDone(r){const i=app.level,earned=20+(r.tools?0:15);save.credits+=earned;const tier=!r.tools?'gold':r.tools<=2?'silver':'red';save.seals=save.seals||{};const prev=save.seals[i];const better=!prev||SEAL_TIERS.indexOf(tier)>SEAL_TIERS.indexOf(prev);if(better)save.seals[i]=tier;save.done=Math.max(save.done,i+1);persist();
+function levelDone(r){const i=app.level,earned=20+(r.tools?0:15);save.credits+=earned;const tier=!r.tools?'gold':r.tools<=2?'silver':'red';save.seals=save.seals||{};const prev=save.seals[i];const better=!prev||SEAL_TIERS.indexOf(tier)>SEAL_TIERS.indexOf(prev);if(better)save.seals[i]=tier;if(tier==='gold'&&prev!=='gold')save.research=research()+1;save.done=Math.max(save.done,i+1);persist();
   $('ovT').textContent=(i===LEVELS.length-1?'All levels restored · ':'Restored · ')+{red:'Red seal',silver:'Silver seal',gold:'Gold seal'}[tier]+(prev&&better?' (upgraded)':'');
   $('ovP').textContent=i===LEVELS.length-1?'That is the whole prototype. Replay any level from the menu.':`+${earned} Credits. A run with no tools earns the most.`;
-  $('ovS').innerHTML=[['Time',fmt(performance.now()-app.start)],['Tools used',r.tools||0],['Credits',save.credits]].map(([k,v])=>`<div><b>${v}</b>${k}</div>`).join('');
+  $('ovS').innerHTML=[['Time',fmt(performance.now()-app.start)],[LEVELS[i].kind==='sundial'?'Notes used':'Tools used',r.tools||0],['Credits',save.credits],['Research',research()]].map(([k,v])=>`<div><b>${v}</b>${k}</div>`).join('');
   $('ovA').onclick=()=>startLevel(i);$('ovB').textContent=i<LEVELS.length-1?'Next level':'Level list';$('ovB').onclick=()=>{i<LEVELS.length-1?startLevel(i+1):openMenu()};show('over');playSeal(tier,i);$('ovB').focus()}
 /* menu and info */
-function openMenu(){hide('over');$('credits').textContent=`${save.credits} Credits`;
+function openMenu(){hide('over');$('credits').textContent=`${save.credits} Credits · ${research()} Research`;
   $('levels').innerHTML=LEVELS.map((L,i)=>`<button data-i="${i}" ${i>save.done&&!save.unlockAll?'disabled':''}>${i+1} · ${L.name}${i<save.done?' ✓':''}</button>`).join('');
   $('levels').querySelectorAll('button').forEach(b=>b.onclick=()=>{hide('menu');startLevel(+b.dataset.i)});show('menu')}
 $('menuBtn').onclick=openMenu;$('menuClose').onclick=()=>hide('menu');
@@ -672,7 +688,7 @@ $('sealsBtn').onclick=openJournal;$('jClose').onclick=()=>hide('journal');
 $('reset').onclick=()=>{save={done:0,credits:0,seen:false};persist();hide('menu');playStory()};
 $('infoBtn').onclick=levelCard;
 $('infoClose').onclick=()=>{hide('info');if(app.pendingDemo&&app.scene.startDemo){const k=app.pendingDemo;app.pendingDemo=null;setTimeout(()=>app.scene.startDemo(k),250)}};
-$('tools').onclick=()=>{if(app.scene instanceof Shards&&LEVELS[app.level].tools){app.scene.openRing(app.scene.w/2,app.scene.h/2,false)}else toast('Tools unlock at level 6. Menu → Unlock all levels, then pick 6.')};
+$('tools').onclick=()=>{if(app.scene instanceof Sundial){offerNotes(app.scene,true);return}if(app.scene instanceof Shards&&LEVELS[app.level].tools){app.scene.openRing(app.scene.w/2,app.scene.h/2,false)}else toast('Tools unlock at level 6. Menu → Unlock all levels, then pick 6.')};
 $('back').onclick=()=>{const s=app.repairFrom;app.repairFrom=null;setScene(s)};
 $('storyNext').onclick=nextStory;$('storySkip').onclick=endStory;
 /* input */
