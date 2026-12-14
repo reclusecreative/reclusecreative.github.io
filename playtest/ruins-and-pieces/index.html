@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Ruins &amp; Pieces">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<title>Ruins & Pieces mobile prototype 0.10</title>
+<title>Ruins & Pieces mobile prototype 0.11</title>
 <meta name="claude:search" content="A phone-first prototype of a mosaic restoration puzzle game. A short skippable story opens it, then eight levels teach rebuilding a broken tile, turning pieces, placing tiles against a worn reference, repairing cracked tiles and laying shards straight into a mosaic. A press-and-hold ring of restoration tools, Credits per level and a menu with a level list and story replay. Light marble table with a lapis and gold mosaic.">
 <style>
 :root{--bg:#ece6da;--panel:#f7f2e9;--ink:#2a2118;--muted:#5c4c3a;--accent:#e9b44c;--bronze:#7a4f0e;--accent-ink:#2a2118;--line:#b3a58c}
@@ -73,7 +73,7 @@ body.dark{background:#1b1510}
     <h2 id="ovT"></h2><p id="ovP"></p><div class="stats" id="ovS"></div>
     <div class="row"><button id="ovA">Play again</button><button id="ovB" class="primary"></button></div></div></div>
   <div id="menu" class="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="menuT">
-    <h2 id="menuT">Ruins &amp; Pieces</h2><p>Prototype 0.10 · <span id="credits"></span></p>
+    <h2 id="menuT">Ruins &amp; Pieces</h2><p>Prototype 0.11 · <span id="credits"></span></p>
     <div class="row"><button id="restart">Restart level</button><button id="replayStory">Replay story</button></div>
     <div id="levels"></div>
     <div class="row"><button id="fullBtn">Full screen</button><button id="unlockAll">Unlock all levels</button></div>
@@ -86,7 +86,7 @@ body.dark{background:#1b1510}
 <script>
 
 {
-const VERSION = '0.10';
+const VERSION = '0.11';
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* ---------- seeded randomness (E13) ---------- */
@@ -334,7 +334,7 @@ class Shards{
     this.cols=Math.max(3,Math.floor((w-2*pad-2*arrow)/cell));this.trayH=2*cell;this.trayY=h-pad-this.trayH;this.per=this.cols*2;
     this.refH=Math.round(Math.max(112,Math.min(128,h*.15)));this.refW=Math.round(this.refH*.75);
     this.refW=Math.round(this.refH*.75*(this.C/3)/(this.RW/4));
-    const top=this.st.ref?pad+this.refH+10:pad+60,avail=this.trayY-12-top;this.S=Math.floor(Math.min((w-2*pad)/this.C,avail/this.RW,230));
+    const top=this.st.ref?pad+this.refH+10:pad+112,avail=this.trayY-12-top;this.S=Math.floor(Math.min((w-2*pad)/this.C,avail/this.RW,230));
     this.bx=Math.round((w-this.C*this.S)/2);this.by=Math.round(top+(avail-this.RW*this.S)/2);this.tx=Math.round((w-this.cols*cell)/2);this.place(true)}
   home(p){return[this.bx+(p.lc+p.f.centroid[0])*this.S,this.by+(p.lr+p.f.centroid[1])*this.S]}
   drawRef(ctx,x,y,w,h){const st=this.st;ctx.drawImage(this.ref,(st.c0||0)*100,(st.r0||0)*100,this.C*100,this.RW*100,x,y,w,h)}
@@ -373,7 +373,7 @@ class Shards{
     if(this.st.ref){ctx.fillStyle='#6f6250';ctx.fillRect(10,10,this.refW+4,this.refH+4);this.drawRef(ctx,12,12,this.refW,this.refH);
       ctx.fillStyle='#2a2118';ctx.font='600 15px system-ui,sans-serif';ctx.fillText(`Placed ${n} / ${this.pieces.length}`,this.refW+26,80);ctx.fillStyle='#5c4c3a';ctx.font='14px system-ui,sans-serif';ctx.fillText('Tap picture to enlarge',this.refW+26,101);
       if(this.st.tools){ctx.fillText('Hold the table for tools',this.refW+26,121)}}
-    else{ctx.fillStyle='#5c4c3a';ctx.font='600 15px system-ui,sans-serif';ctx.textAlign='center';ctx.fillText(`Placed ${n} / ${this.pieces.length}`,w/2,by-16);ctx.textAlign='left'}
+    else{ctx.textAlign='center';ctx.fillStyle='#2a2118';ctx.font='600 18px system-ui,sans-serif';ctx.fillText(`Level ${app.level+1} · ${LEVELS[app.level].name}`,w/2,84);ctx.fillStyle='#5c4c3a';ctx.font='600 15px system-ui,sans-serif';ctx.fillText(`Placed ${n} / ${this.pieces.length}`,w/2,108);ctx.textAlign='left'}
     ctx.save();ctx.shadowColor='rgba(60,40,20,.35)';ctx.shadowBlur=10;ctx.shadowOffsetY=3;ctx.fillStyle='#8a7c66';ctx.fillRect(bx-6,by-6,C*S+12,RW*S+12);ctx.restore();ctx.fillStyle='#b5a891';ctx.fillRect(bx,by,C*S,RW*S);ctx.fillStyle='rgba(60,40,20,.18)';ctx.fillRect(bx,by,C*S,4);ctx.fillRect(bx,by,4,RW*S);
     if(this.st.lines){ctx.strokeStyle='rgba(70,55,35,.28)';ctx.lineWidth=1.5;ctx.beginPath();for(let i=1;i<C;i++){ctx.moveTo(bx+i*S,by);ctx.lineTo(bx+i*S,by+RW*S)}for(let i=1;i<RW;i++){ctx.moveTo(bx,by+i*S);ctx.lineTo(bx+C*S,by+i*S)}ctx.stroke()}
     ctx.strokeStyle='#7a4f0e66';ctx.lineWidth=2;ctx.strokeRect(bx-1,by-1,C*S+2,RW*S+2);
@@ -437,7 +437,7 @@ function size(){const r=cv.getBoundingClientRect();DPR=Math.min(3,window.deviceP
 function setScene(s){hide('over');app.scene=s;const r=cv.getBoundingClientRect();s.layout(r.width,r.height);chrome()}
 const show=id=>$(id).hidden=false,hide=id=>$(id).hidden=true;
 function chrome(){const L=LEVELS[app.level],inRep=app.scene instanceof Repair&&app.repairFrom;
-  $('back').hidden=!inRep;$('lvl').hidden=!!inRep||(L.kind!=='tile'&&!(L.kind==='shards'&&!L.ref));$('lvl').textContent=`Level ${app.level+1} · ${L.name}`;
+  $('back').hidden=!inRep;$('lvl').hidden=!!inRep||L.kind!=='tile';$('lvl').textContent=`Level ${app.level+1} · ${L.name}`;
   $('tools').style.opacity=app.scene instanceof Shards&&L.tools?1:.45;
   $('hint').textContent=inRep?'Rebuild the tile, then it returns to the tray.':L.how}
 /* story */
