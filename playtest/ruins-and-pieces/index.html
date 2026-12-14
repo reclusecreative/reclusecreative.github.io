@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Ruins &amp; Pieces">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<title>Ruins & Pieces mobile prototype 0.14</title>
+<title>Ruins & Pieces mobile prototype 0.15</title>
 <meta name="claude:search" content="A phone-first prototype of a mosaic restoration puzzle game. A short skippable story opens it, then eight levels teach rebuilding a broken tile, turning pieces, placing tiles against a worn reference, repairing cracked tiles and laying shards straight into a mosaic. A press-and-hold ring of restoration tools, Credits per level and a menu with a level list and story replay. Light marble table with a lapis and gold mosaic.">
 <style>
 :root{--bg:#ece6da;--panel:#f7f2e9;--ink:#2a2118;--muted:#5c4c3a;--accent:#e9b44c;--bronze:#7a4f0e;--accent-ink:#2a2118;--line:#b3a58c}
@@ -73,7 +73,7 @@ body.dark{background:#1b1510}
     <h2 id="ovT"></h2><p id="ovP"></p><div class="stats" id="ovS"></div>
     <div class="row"><button id="ovA">Play again</button><button id="ovB" class="primary"></button></div></div></div>
   <div id="menu" class="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="menuT">
-    <h2 id="menuT">Ruins &amp; Pieces</h2><p>Prototype 0.14 · <span id="credits"></span></p>
+    <h2 id="menuT">Ruins &amp; Pieces</h2><p>Prototype 0.15 · <span id="credits"></span></p>
     <div class="row"><button id="restart">Restart level</button><button id="replayStory">Replay story</button></div>
     <div id="levels"></div>
     <div class="row"><button id="fullBtn">Full screen</button><button id="unlockAll">Unlock all levels</button></div>
@@ -86,7 +86,7 @@ body.dark{background:#1b1510}
 <script>
 
 {
-const VERSION = '0.14';
+const VERSION = '0.15';
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* ---------- seeded randomness (E13) ---------- */
@@ -333,7 +333,7 @@ class Shards{
   layout(w,h){this.w=w;this.h=h;const pad=12,arrow=36,cols=w<520?4:Math.floor((w-2*pad-2*arrow)/96),cell=Math.min(110,Math.floor((w-2*pad-2*arrow)/cols));this.cell=cell;
     this.cols=cols;this.trayH=2*cell;this.trayY=h-pad-this.trayH;this.per=this.cols*2;
     this.refH=Math.round(Math.max(112,Math.min(128,h*.15)));this.refW=Math.round(this.refH*.75);
-    this.refW=Math.round(this.refH*.75*(this.C/3)/(this.RW/4));
+    this.refW=Math.round(this.refH*.75*(this.C/3)/(this.RW/4));if(this.refW>w-184){const k=(w-184)/this.refW;this.refW=Math.round(this.refW*k);this.refH=Math.round(this.refH*k)}
     const top=this.st.ref?pad+this.refH+10:pad+112,avail=this.trayY-12-top;this.S=Math.floor(Math.min((w-2*pad)/this.C,avail/this.RW,230));
     this.bx=Math.round((w-this.C*this.S)/2);this.by=Math.round(top+(avail-this.RW*this.S)/2);this.S0=this.S;this.bx0=this.bx;this.by0=this.by;this.z=1;this.ay=top-8;this.ah=this.trayY-6-this.ay;this.tx=Math.round((w-this.cols*cell)/2);this.place(true)}
   setView(z,mx,my,u,v){z=Math.min(3,Math.max(1,z));this.z=z;if(z===1){this.S=this.S0;this.bx=this.bx0;this.by=this.by0}
