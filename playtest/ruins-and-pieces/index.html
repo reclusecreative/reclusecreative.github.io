@@ -1,8 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
+<head><meta name="robots" content="noindex">
 <meta charset="utf-8">
-<meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#ece6da">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -11,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Ruins &amp; Pieces">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<title>Ruins & Pieces mobile prototype 0.19</title>
+<title>Ruins & Pieces mobile prototype 0.20</title>
 <meta name="claude:search" content="A phone-first prototype of a mosaic restoration puzzle game. A short skippable story opens it, then eight levels teach rebuilding a broken tile, turning pieces, placing tiles against a worn reference, repairing cracked tiles and laying shards straight into a mosaic. A press-and-hold ring of restoration tools, Credits per level and a menu with a level list and story replay. Light marble table with a lapis and gold mosaic.">
 <style>
 :root{--bg:#ece6da;--panel:#f7f2e9;--ink:#2a2118;--muted:#5c4c3a;--accent:#e9b44c;--bronze:#7a4f0e;--accent-ink:#2a2118;--line:#b3a58c}
@@ -75,7 +74,7 @@ body.dark{background:#1b1510}
     <canvas id="sealC" width="320" height="320" aria-hidden="true"></canvas><h2 id="ovT"></h2><p id="ovP"></p><div class="stats" id="ovS"></div>
     <div class="row"><button id="ovA">Play again</button><button id="ovB" class="primary"></button></div></div></div>
   <div id="menu" class="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="menuT">
-    <h2 id="menuT">Ruins &amp; Pieces</h2><p>Prototype 0.19 · <span id="credits"></span></p>
+    <h2 id="menuT">Ruins &amp; Pieces</h2><p>Prototype 0.20 · <span id="credits"></span></p>
     <div class="row"><button id="restart">Restart level</button><button id="replayStory">Replay story</button></div>
     <div id="levels"></div>
     <div class="row"><button id="sealsBtn">Seals</button><button id="fullBtn">Full screen</button><button id="unlockAll">Unlock all levels</button></div>
@@ -91,7 +90,7 @@ body.dark{background:#1b1510}
 <script>
 
 {
-const VERSION = '0.19';
+const VERSION = '0.20';
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* ---------- seeded randomness (E13) ---------- */
@@ -472,77 +471,85 @@ class Shards{
 
 /* ---------- boss: the sundial ---------- */
 class Sundial{
-  constructor(o){Object.assign(this,o);this.p=.12;this.season=1;this.wheels=[0,0,0];this.misses=0;this.done=false;this.open=0;this.drag=null;
-    this.H=.42;this.SEAS=[{k:'Midsummer',g:'☀',el:65},{k:'Equinox',g:'◐',el:45},{k:'Midwinter',g:'❄',el:25}];this.MOON=30;
-    this.OPTS=['II','IV','V','VII','IX','X','XI','Z'];
-    const mk=(lab,x,y)=>({lab,x,y});const moonTip=this.tipAt(1.355,1);
-    this.marks=[mk('X',0,.42),mk('Z',0,.196),mk('XI',0,.9),mk('II',moonTip[0],moonTip[1]),mk('IV',.78,.42),mk('V',.55,.78),mk('VII',-.82,.2),mk('IX',.86,-.25)]}
-  body(p){const night=p>=1,f=night?p-1:p,elMax=night?this.MOON:this.SEAS[this.season].el;return{night,f,el:elMax*Math.sin(Math.PI*f),dir:[-Math.cos(Math.PI*f),Math.sin(Math.PI*f)]}}
-  tipAt(p,season){const s=this.season;if(season!=null)this.season=season;const b=this.body(p);this.season=s;if(b.el<=.5)return null;const L=this.H/Math.tan(b.el*Math.PI/180);return[b.dir[0]*L,b.dir[1]*L]}
-  layout(w,h){this.w=w;this.h=h;this.skyY=100;this.skyH=Math.max(70,h*.13);this.trY=this.skyY+this.skyH+22;this.rx=Math.min(w*.42,190);this.ry=this.rx*.45;
-    this.cy=this.trY+42+this.ry+Math.min(80,h*.08);this.cx=w/2;this.seY=this.cy+this.ry+22;this.lkY=this.seY+62;this.tx0=28;this.tx1=w-28}
+  constructor(o){Object.assign(this,o);this.hour=7.5;this.year=.25;this.moon=.15;this.wheels=[0,0,0];this.misses=0;this.done=false;this.open=0;this.drag=null;
+    this.H=.42;this.MOONMAX=70;this.OPTS=['II','IV','V','VII','IX','X','XI','Z'];
+    const mk=(lab,x,y)=>({lab,x,y}),g=Math.asin(Math.tan(Math.atan(this.H/.95))/1)*0;const el=Math.atan(this.H/.95)*180/Math.PI,gg=Math.asin(el/this.MOONMAX)/Math.PI,dir=[-Math.cos(Math.PI*gg),Math.sin(Math.PI*gg)];
+    this.marks=[mk('X',0,.42),mk('Z',0,.196),mk('XI',0,.9),mk('II',dir[0]*.95,dir[1]*.95),mk('IV',.78,.42),mk('V',.55,.78),mk('VII',-.5,.78),mk('IX',.86,-.25)]}
+  elMax(){return 45+20*Math.cos(2*Math.PI*this.year)}
+  illum(){return(1-Math.cos(2*Math.PI*this.moon))/2}
+  body(){const h=this.hour;if(h>=6&&h<18){const f=(h-6)/12;return{night:false,f,el:this.elMax()*Math.sin(Math.PI*f),dir:[-Math.cos(Math.PI*f),Math.sin(Math.PI*f)],light:1}}
+    const f=((h-18+24)%24)/12;return{night:true,f,el:this.MOONMAX*Math.sin(Math.PI*f),dir:[-Math.cos(Math.PI*f),Math.sin(Math.PI*f)],light:this.illum()}}
+  tip(){const b=this.body();if(b.el<=.5||b.light<.12)return null;const L=this.H/Math.tan(b.el*Math.PI/180);return[b.dir[0]*L,b.dir[1]*L,b.light]}
+  layout(w,h){this.w=w;this.h=h;this.skyY=100;this.skyH=Math.max(60,Math.min(90,h*.12));this.lkH=78;this.lkY=h-this.lkH-12;
+    this.R=Math.min(44,(w-72)/6);this.dY=this.lkY-26-this.R-6;
+    const top=this.skyY+this.skyH+12,bot=this.dY-this.R-10;this.rx=Math.min(w*.42,190,(bot-top)/0.9);this.ry=this.rx*.42;this.cx=w/2;this.cy=top+(bot-top)*.62;
+    const gap=(w-6*this.R)/4;this.dials=['hour','year','moon'].map((k,i)=>({k,x:gap+this.R+i*(2*this.R+gap),y:this.dY}))}
   G(x,y){return[this.cx-x*this.rx,this.cy+y*this.ry]}
   update(dt){if(this.done)this.open=Math.min(1,this.open+dt*.8)}
-  near(){const t=this.tipAt(this.p);if(!t)return null;return this.marks.find(m=>Math.hypot(m.x-t[0],m.y-t[1])<.055)||null}
-  draw(ctx){const{w,h}=this,b=this.body(this.p);bgTable(ctx,w,h);
+  near(){const t=this.tip();if(!t||t[2]<.9)return null;return this.marks.find(m=>Math.hypot(m.x-t[0],m.y-t[1])<.055)||null}
+  seasonName(){const a=((this.year%1)+1)%1,d=k=>Math.min(Math.abs(a-k),1-Math.abs(a-k));return d(0)<.04?'Midsummer':d(.5)<.04?'Midwinter':d(.25)<.04||d(.75)<.04?'Equinox':a<.5?'Late summer, autumn':'Late winter, spring'}
+  moonName(){const m=((this.moon%1)+1)%1,i=this.illum();return i>.97?'Full moon':i<.03?'New moon':Math.abs(i-.5)<.06?(m<.5?'First quarter':'Last quarter'):m<.5?(i<.5?'Waxing crescent':'Waxing gibbous'):(i<.5?'Waning crescent':'Waning gibbous')}
+  drawMoon(ctx,x,y,r,m){const i=(1-Math.cos(2*Math.PI*m))/2;ctx.save();ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle='#3d4460';ctx.fill();
+    const waxing=((m%1)+1)%1<.5,k=Math.cos(Math.PI*i);ctx.beginPath();ctx.arc(x,y,r,-Math.PI/2,Math.PI/2,!waxing);ctx.ellipse(x,y,Math.abs(k)*r,r,0,Math.PI/2,-Math.PI/2,(k>0)===waxing?true:false);
+    ctx.fillStyle='#f2f0e6';ctx.shadowColor='#fff';ctx.shadowBlur=i*14;ctx.fill();ctx.restore()}
+  brassDial(ctx,d){const{x,y}=d,R=this.R;ctx.save();ctx.beginPath();ctx.arc(x,y+3,R+3,0,7);ctx.fillStyle='rgba(60,40,20,.25)';ctx.fill();
+    const g=ctx.createRadialGradient(x-R*.35,y-R*.35,R*.1,x,y,R+3);g.addColorStop(0,'#f6d98c');g.addColorStop(.6,'#b8862e');g.addColorStop(1,'#6b4706');ctx.beginPath();ctx.arc(x,y,R+2,0,7);ctx.fillStyle=g;ctx.fill();
+    const f=ctx.createRadialGradient(x,y-R*.3,2,x,y,R*.82);f.addColorStop(0,'#fbf6ea');f.addColorStop(1,'#e2d6bd');ctx.beginPath();ctx.arc(x,y,R*.82,0,7);ctx.fillStyle=f;ctx.fill();
+    ctx.strokeStyle='#7a4f0e';ctx.lineWidth=1.2;for(let i=0;i<24;i++){const a=i/24*6.283,l=i%6===0?.2:.1;ctx.beginPath();ctx.moveTo(x+Math.sin(a)*R*.8,y-Math.cos(a)*R*.8);ctx.lineTo(x+Math.sin(a)*R*(.8-l),y-Math.cos(a)*R*(.8-l));ctx.stroke()}
+    ctx.fillStyle='#2a2118';ctx.font=`600 ${Math.round(R*.24)}px Georgia,serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+    let v,labels;if(d.k==='hour'){v=((this.hour-12)/24+1)%1;labels=[['12',0],['18',.25],['0',.5],['6',.75]]}
+    else if(d.k==='year'){v=this.year;labels=[['☀',0],['Aut',.25],['❄',.5],['Spr',.75]]}else{v=(this.moon+.5)%1;labels=[['●',0],['◑',.25],['○',.5],['◐',.75]]}
+    for(const[t,u]of labels){const a=u*6.283,lx=x+Math.sin(a)*R*.5,ly=y-Math.cos(a)*R*.5;if(d.k==='moon')this.drawMoon(ctx,lx,ly,R*.11,(u+.5)%1);else{ctx.font=`600 ${Math.round(R*(t.length>2?.19:.24))}px Georgia,serif`;ctx.fillText(t,lx,ly)}}
+    const a=v*6.283;ctx.strokeStyle='#7a1f12';ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.sin(a)*R*.74,y-Math.cos(a)*R*.74);ctx.stroke();
+    ctx.beginPath();ctx.arc(x,y,R*.1,0,7);ctx.fillStyle='#b8862e';ctx.fill();ctx.textBaseline='alphabetic';
+    ctx.fillStyle='#5c4c3a';ctx.font='600 12px system-ui,sans-serif';const hh=Math.floor(this.hour),mm=Math.round((this.hour-hh)*60)%60;
+    ctx.fillText(d.k==='hour'?`Hour ${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`:d.k==='year'?this.seasonName():this.moonName(),x,y+R+18);ctx.restore()}
+  draw(ctx){const{w,h}=this,b=this.body();bgTable(ctx,w,h);
     ctx.textAlign='center';ctx.fillStyle='#2a2118';ctx.font='600 18px system-ui,sans-serif';ctx.fillText(`Level ${app.level+1} · ${LEVELS[app.level].name}`,w/2,84);
-    // sky
     const sy=this.skyY,sh=this.skyH,gr=ctx.createLinearGradient(0,sy,0,sy+sh);
     if(b.night){gr.addColorStop(0,'#1c2440');gr.addColorStop(1,'#3a4466')}else{gr.addColorStop(0,'#8fc3e6');gr.addColorStop(1,'#f3e2bd')}
     ctx.save();rrect(ctx,12,sy,w-24,sh,14);ctx.fillStyle=gr;ctx.fill();ctx.clip();
-    const bx=w/2-Math.cos(Math.PI*b.f)*(w/2-40),by=sy+sh-8-Math.sin(Math.PI*b.f)*(sh-28)*(b.el/65>1?1:Math.max(.25,b.el/65));
-    ctx.beginPath();ctx.arc(bx,by,13,0,7);ctx.fillStyle=b.night?'#f2f0e6':'#f2c14e';ctx.shadowColor=b.night?'#fff':'#f9d77a';ctx.shadowBlur=18;ctx.fill();ctx.shadowBlur=0;
+    const bx=w/2-Math.cos(Math.PI*b.f)*(w/2-40),by=sy+sh-10-Math.sin(Math.PI*b.f)*(sh-30)*Math.min(1,b.el/Math.max(1,b.night?this.MOONMAX:65)*1.0+.15);
+    if(b.night)this.drawMoon(ctx,bx,by,12,this.moon);else{ctx.beginPath();ctx.arc(bx,by,13,0,7);ctx.fillStyle='#f2c14e';ctx.shadowColor='#f9d77a';ctx.shadowBlur=18;ctx.fill();ctx.shadowBlur=0}
     ctx.fillStyle=b.night?'#cfd6ea':'#5c4c3a';ctx.font='12px system-ui,sans-serif';ctx.textAlign='left';ctx.fillText('E',20,sy+sh-8);ctx.textAlign='right';ctx.fillText('W',w-20,sy+sh-8);ctx.textAlign='center';ctx.fillText('Facing south',w/2,sy+sh-8);ctx.restore();
-    // time track
-    const ty=this.trY,x0=this.tx0,x1=this.tx1,kx=x0+(x1-x0)*(this.p/2);ctx.lineCap='round';ctx.lineWidth=6;
-    ctx.strokeStyle='#e6c98a';ctx.beginPath();ctx.moveTo(x0,ty);ctx.lineTo((x0+x1)/2,ty);ctx.stroke();ctx.strokeStyle='#5b6480';ctx.beginPath();ctx.moveTo((x0+x1)/2,ty);ctx.lineTo(x1,ty);ctx.stroke();
-    ctx.fillStyle='#5c4c3a';ctx.font='11px system-ui,sans-serif';ctx.textAlign='center';[['Sunrise',0],['Noon',.25],['Sunset · Moonrise',.5],['Midnight',.75],['Moonset',1]].forEach(([t,u])=>ctx.fillText(t,x0+(x1-x0)*u,ty+20));
-    ctx.beginPath();ctx.arc(kx,ty,15,0,7);ctx.fillStyle='#fbf8f2';ctx.shadowColor='rgba(60,40,20,.35)';ctx.shadowBlur=6;ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#7a4f0e';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#7a4f0e';ctx.font='14px system-ui,sans-serif';ctx.fillText(b.night?'☾':'☀',kx,ty+5);
-    // dial
     const[cx,cy]=[this.cx,this.cy],rx=this.rx,ry=this.ry;ctx.save();ctx.beginPath();ctx.ellipse(cx,cy+8,rx+10,ry+10,0,0,7);ctx.fillStyle='#8a7c66';ctx.fill();
     ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,0,0,7);const dg=ctx.createRadialGradient(cx,cy,10,cx,cy,rx);dg.addColorStop(0,'#e9e2d4');dg.addColorStop(1,'#c9bea9');ctx.fillStyle=dg;ctx.fill();ctx.strokeStyle='#7a6a52';ctx.lineWidth=2;ctx.stroke();
     ctx.setLineDash([3,5]);ctx.strokeStyle='rgba(90,70,45,.35)';[.42,.9].forEach(r=>{ctx.beginPath();ctx.ellipse(cx,cy,rx*r,ry*r,0,0,7);ctx.stroke()});ctx.setLineDash([]);
-    if(b.night){ctx.fillStyle='rgba(28,36,64,.35)';ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,0,0,7);ctx.fill()}
-    // marks
+    if(b.night){ctx.fillStyle=`rgba(28,36,64,${.5-.25*b.light})`;ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,0,0,7);ctx.fill()}
     const nm=this.near();ctx.font='600 15px Georgia,serif';ctx.textAlign='center';
-    for(const m of this.marks){const[mx,my]=this.G(m.x,m.y),on=nm===m;if(on){ctx.beginPath();ctx.arc(mx,my-5,15,0,7);ctx.fillStyle=b.night?'rgba(220,230,255,.55)':'rgba(255,230,150,.7)';ctx.fill()}
+    for(const m of this.marks){const[mx,my]=this.G(m.x,m.y),on=nm===m;if(on){ctx.beginPath();ctx.arc(mx,my-5,15,0,7);ctx.fillStyle=b.night?'rgba(220,230,255,.6)':'rgba(255,230,150,.7)';ctx.fill()}
       ctx.fillStyle=on?'#2a2118':'rgba(60,45,30,.62)';ctx.fillText(m.lab,mx,my)}
-    // shadow
-    const t=this.tipAt(this.p);if(t){const L=Math.hypot(t[0],t[1]),k=Math.min(1,1.05/L),e=this.G(t[0]*k,t[1]*k),pr=[-t[1]/L*.035,t[0]/L*.035];
-      const a=this.G(pr[0],pr[1]),c=this.G(-pr[0],-pr[1]);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(e[0],e[1]);ctx.lineTo(c[0],c[1]);ctx.closePath();ctx.fillStyle=b.night?'rgba(10,12,30,.45)':'rgba(40,28,15,.55)';ctx.fill()}
-    // gnomon
-    const gh=Math.min(90,ry*1.3);ctx.beginPath();ctx.moveTo(cx-6,cy);ctx.lineTo(cx+6,cy);ctx.lineTo(cx+2,cy-gh);ctx.lineTo(cx-2,cy-gh);ctx.closePath();const gg=ctx.createLinearGradient(cx-6,0,cx+6,0);gg.addColorStop(0,'#6f6250');gg.addColorStop(1,'#a89a82');ctx.fillStyle=gg;ctx.fill();ctx.restore();
-    // seasons
-    const bw=Math.min(118,(w-40)/3),sx0=(w-3*bw-16)/2;this.seasonBtns=[];
-    this.SEAS.forEach((s,i)=>{const x=sx0+i*(bw+8),on=i===this.season;rrect(ctx,x,this.seY,bw,44,12);ctx.fillStyle=on?'#7a4f0e':'#f7f2e9';ctx.fill();ctx.strokeStyle='#b3a58c';ctx.lineWidth=1;ctx.stroke();
-      ctx.fillStyle=on?'#fbf8f2':'#2a2118';ctx.font='600 14px system-ui,sans-serif';ctx.fillText(`${s.g} ${s.k}`,x+bw/2,this.seY+27);this.seasonBtns.push([x,this.seY,bw,44,i])});
-    // lock
-    const ww=58,gap=10,lx0=(w-(3*ww+2*gap+92+gap))/2,ly=this.lkY;this.wheelBtns=[];
-    ctx.fillStyle='#5c4c3a';ctx.font='12px system-ui,sans-serif';ctx.fillText('Hatch lock',w/2,ly-6);
-    for(let i=0;i<3;i++){const x=lx0+i*(ww+gap);rrect(ctx,x,ly,ww,96,12);ctx.fillStyle='#d3c8b4';ctx.fill();
-      ctx.fillStyle='#7a4f0e';ctx.font='16px system-ui,sans-serif';ctx.fillText('▲',x+ww/2,ly+22);ctx.fillText('▼',x+ww/2,ly+88);
-      ctx.fillStyle='#2a2118';ctx.font='600 22px Georgia,serif';ctx.fillText(this.OPTS[this.wheels[i]],x+ww/2,ly+57);this.wheelBtns.push([x,ly,ww,96,i])}
-    const bx2=lx0+3*(ww+gap);rrect(ctx,bx2,ly+24,92,48,12);ctx.fillStyle='#e9b44c';ctx.fill();ctx.fillStyle='#2a2118';ctx.font='600 15px system-ui,sans-serif';ctx.fillText(this.done?'Open!':'Try lock',bx2+46,ly+54);this.tryBtn=[bx2,ly+24,92,48];
+    const t=this.tip();if(t){const L=Math.hypot(t[0],t[1]),k=Math.min(1,1.05/L),e=this.G(t[0]*k,t[1]*k),pr=[-t[1]/L*.035,t[0]/L*.035];
+      const a=this.G(pr[0],pr[1]),c=this.G(-pr[0],-pr[1]);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(e[0],e[1]);ctx.lineTo(c[0],c[1]);ctx.closePath();ctx.fillStyle=b.night?`rgba(10,12,30,${.5*t[2]})`:'rgba(40,28,15,.55)';ctx.fill()}
+    const gh=Math.min(80,ry*1.3);ctx.beginPath();ctx.moveTo(cx-6,cy);ctx.lineTo(cx+6,cy);ctx.lineTo(cx+2,cy-gh);ctx.lineTo(cx-2,cy-gh);ctx.closePath();const gg=ctx.createLinearGradient(cx-6,0,cx+6,0);gg.addColorStop(0,'#6f6250');gg.addColorStop(1,'#a89a82');ctx.fillStyle=gg;ctx.fill();ctx.restore();
+    for(const d of this.dials)this.brassDial(ctx,d);
+    const ww=56,gap=10,lx0=(w-(3*ww+2*gap+92+gap))/2,ly=this.lkY;this.wheelBtns=[];ctx.textAlign='center';
+    for(let i=0;i<3;i++){const x=lx0+i*(ww+gap);const bg=ctx.createLinearGradient(x,0,x+ww,0);bg.addColorStop(0,'#8a5d12');bg.addColorStop(.5,'#e7c169');bg.addColorStop(1,'#8a5d12');rrect(ctx,x,ly,ww,this.lkH,10);ctx.fillStyle=bg;ctx.fill();
+      rrect(ctx,x+6,ly+22,ww-12,34,6);ctx.fillStyle='#fbf6ea';ctx.fill();ctx.fillStyle='#4a2f05';ctx.font='12px system-ui,sans-serif';ctx.fillText('▲',x+ww/2,ly+15);ctx.fillText('▼',x+ww/2,ly+this.lkH-6);
+      ctx.fillStyle='#2a2118';ctx.font='600 20px Georgia,serif';ctx.fillText(this.OPTS[this.wheels[i]],x+ww/2,ly+46);this.wheelBtns.push([x,ly,ww,this.lkH,i])}
+    const bx2=lx0+3*(ww+gap);rrect(ctx,bx2,ly+15,92,48,12);ctx.fillStyle='#e9b44c';ctx.fill();ctx.fillStyle='#2a2118';ctx.font='600 15px system-ui,sans-serif';ctx.fillText(this.done?'Open!':'Try lock',bx2+46,ly+45);this.tryBtn=[bx2,ly+15,92,48];
     if(this.done){ctx.fillStyle=`rgba(20,14,9,${.5*this.open})`;ctx.fillRect(0,0,w,h);ctx.fillStyle='#f2c14e';ctx.font='600 22px system-ui,sans-serif';ctx.globalAlpha=this.open;ctx.fillText('The hatch grinds open…',w/2,h*.45);ctx.globalAlpha=1}
     ctx.textAlign='left'}
   inR(r,x,y){return x>=r[0]&&x<=r[0]+r[2]&&y>=r[1]&&y<=r[1]+r[3]}
-  setP(x){this.p=Math.max(0,Math.min(1.999,2*(x-this.tx0)/(this.tx1-this.tx0)))}
+  turn(d,x,y){let a=Math.atan2(x-d.x,-(y-d.y))/(2*Math.PI);a=(a+1)%1;
+    if(d.k==='hour')this.hour=(a*24+12)%24;if(d.k==='year')this.year=a;if(d.k==='moon')this.moon=(a+.5)%1;
+    const snap=(v,ps,t)=>{for(const p of ps){const dd=Math.min(Math.abs(v-p),1-Math.abs(v-p));if(dd<t)return p%1}return v};
+    if(d.k==='year')this.year=snap(this.year,[0,.25,.5,.75,1],.015);if(d.k==='moon')this.moon=snap(this.moon,[.5,0,1],.015)}
   down(x,y){if(this.done)return;
-    if(Math.abs(y-this.trY)<26||(y>this.skyY&&y<this.skyY+this.skyH)){this.drag=true;this.setP(x);return}
-    for(const r of this.seasonBtns||[])if(this.inR(r,x,y)){this.season=r[4];buzz(8);return}
-    for(const r of this.wheelBtns||[])if(this.inR(r,x,y)){const up=y<r[1]+48,n=this.OPTS.length;this.wheels[r[4]]=(this.wheels[r[4]]+(up?n-1:1))%n;buzz(6);return}
+    for(const d of this.dials)if(Math.hypot(x-d.x,y-d.y)<this.R+14){this.drag=d;this.turn(d,x,y);buzz(4);return}
+    for(const r of this.wheelBtns||[])if(this.inR(r,x,y)){const up=y<r[1]+r[3]/2,n=this.OPTS.length;this.wheels[r[4]]=(this.wheels[r[4]]+(up?n-1:1))%n;buzz(6);return}
     if(this.tryBtn&&this.inR(this.tryBtn,x,y))this.tryLock()}
-  move(x,y){if(this.drag)this.setP(x)}
+  move(x,y){if(this.drag)this.turn(this.drag,x,y)}
   up(){this.drag=null}
   tryLock(){const v=this.wheels.map(i=>this.OPTS[i]).join('-');
     if(v==='X-Z-II'){this.done=true;buzz([20,40,60]);toast('The first map piece!');setTimeout(()=>levelDone({tools:this.misses<=1?0:this.misses<=3?1:3}),RM.matches?300:1600);return}
-    this.misses++;buzz(30);if(this.misses===3)toast('Field notes: which solstice did this villa celebrate? Think of the wheat floor.');else toast('The wheels click back.')}
+    this.misses++;buzz(30);if(this.misses===3)toast('Field notes: which solstice did this villa celebrate? Think of the wheat floor. And only a full moon casts a shadow dark enough.');else toast('The wheels click back.')}
 }
 
 /* ---------- game shell (mobile prototype) ---------- */
 const $=id=>document.getElementById(id),cv=$('c'),ctx=cv.getContext('2d');let DPR=1;
 const ART=makeArt(),PLAIN=makePlain();
-const LEVELS=[{"name": "First fragment", "kind": "shards", "cols": 1, "rows": 1, "c0": 1, "r0": 0, "pieces": "2-2", "rotate": false, "lines": true, "wear": 0, "seed": 31, "goal": "Goal: put the broken tile back in its frame.", "rules": ["Drag each piece from the tray into the frame.", "A piece clicks into place when it is in the right spot."], "how": "Drag both pieces from the tray into the frame.", "demo": "place"}, {"name": "Three pieces", "kind": "shards", "cols": 1, "rows": 1, "c0": 1, "r0": 1, "pieces": "3-3", "rotate": false, "lines": true, "wear": 0, "seed": 32, "goal": "Goal: rebuild a tile from three pieces.", "rules": ["Place a piece anywhere it belongs, in any order.", "Not sure where it goes? Leave it on the table and come back to it."], "how": "Place pieces in any order. Leave unsure pieces on the table."}, {"name": "Two tiles", "kind": "shards", "cols": 2, "rows": 1, "c0": 1, "r0": 2, "pieces": "2-3", "rotate": false, "lines": true, "wear": 0, "seed": 33, "goal": "Goal: rebuild two tiles side by side.", "rules": ["New: two pieces that fit snap together on the table. Move them as one.", "Set the joined pieces into the frame together.", "Drag a piece back to the tray to put it away."], "how": "Join pieces that fit on the table, then set them into the frame.", "demo": "join"}, {"name": "Turned pieces", "kind": "shards", "cols": 2, "rows": 2, "c0": 0, "r0": 0, "pieces": "2-3", "rotate": true, "lines": true, "wear": 0, "seed": 34, "goal": "Goal: rebuild four tiles, with pieces turned.", "rules": ["New: tap a piece to turn it a quarter turn, or twist two fingers.", "Tap a joined group to turn it as a whole.", "A piece only clicks in when it is the right way up."], "how": "Tap a piece to turn it, then drag it into place.", "demo": "turn"}, {"name": "Read the picture", "kind": "shards", "cols": 3, "rows": 2, "c0": 0, "r0": 2, "pieces": "2-3", "rotate": true, "lines": true, "ref": true, "wear": 0, "seed": 35, "goal": "Goal: rebuild six tiles using the reference.", "rules": ["New: the reference picture shows the finished floor. Tap it to see it larger.", "Pieces arrive turned from here on."], "how": "Match pieces to the reference picture. Tap a piece to turn it."}, {"name": "The full floor", "kind": "shards", "pieces": "2-3", "rotate": true, "lines": true, "ref": true, "tools": true, "wear": 1, "seed": 21, "goal": "Goal: rebuild the whole mosaic, all 12 tiles.", "rules": ["All 12 tiles, every piece turned, the reference starting to wear.", "New: hold an empty spot on the table, or tap ✦, for tools. Each has 3 uses.", "Pinch the board to zoom in."], "how": "Join, turn and place. Hold the table, or tap ✦, for tools.", "demo": "tools"}, {"name": "Lost lines", "kind": "shards", "pieces": "2-3", "rotate": true, "lines": false, "ref": true, "tools": true, "wear": 2, "seed": 22, "goal": "Goal: rebuild the mosaic with no tile lines.", "rules": ["The tile lines are gone and the reference is worn.", "A gold seal means no tools used."], "how": "No tile lines, a worn reference, and turned pieces. Use your tools when you need them."}, {"name": "Boss · The Sundial", "kind": "sundial", "seed": 0, "goal": "Goal: open the hatch beneath the sundial.", "rules": ["The riddle on the gnomon reads:", "“At the zenith, the sun marks the first. At the solstice, the second. As the full moon rises, the shadow calls upon the key.”", "Drag along the time track to move the sun and moon. Tap a season to change the year.", "When the shadow touches a carving, it glows. Set the three lock wheels and try the lock."], "how": "Move the sun and moon, change the season, read the shadow. Then set the lock."}];
+const LEVELS=[{"name": "First fragment", "kind": "shards", "cols": 1, "rows": 1, "c0": 1, "r0": 0, "pieces": "2-2", "rotate": false, "lines": true, "wear": 0, "seed": 31, "goal": "Goal: put the broken tile back in its frame.", "rules": ["Drag each piece from the tray into the frame.", "A piece clicks into place when it is in the right spot."], "how": "Drag both pieces from the tray into the frame.", "demo": "place"}, {"name": "Three pieces", "kind": "shards", "cols": 1, "rows": 1, "c0": 1, "r0": 1, "pieces": "3-3", "rotate": false, "lines": true, "wear": 0, "seed": 32, "goal": "Goal: rebuild a tile from three pieces.", "rules": ["Place a piece anywhere it belongs, in any order.", "Not sure where it goes? Leave it on the table and come back to it."], "how": "Place pieces in any order. Leave unsure pieces on the table."}, {"name": "Two tiles", "kind": "shards", "cols": 2, "rows": 1, "c0": 1, "r0": 2, "pieces": "2-3", "rotate": false, "lines": true, "wear": 0, "seed": 33, "goal": "Goal: rebuild two tiles side by side.", "rules": ["New: two pieces that fit snap together on the table. Move them as one.", "Set the joined pieces into the frame together.", "Drag a piece back to the tray to put it away."], "how": "Join pieces that fit on the table, then set them into the frame.", "demo": "join"}, {"name": "Turned pieces", "kind": "shards", "cols": 2, "rows": 2, "c0": 0, "r0": 0, "pieces": "2-3", "rotate": true, "lines": true, "wear": 0, "seed": 34, "goal": "Goal: rebuild four tiles, with pieces turned.", "rules": ["New: tap a piece to turn it a quarter turn, or twist two fingers.", "Tap a joined group to turn it as a whole.", "A piece only clicks in when it is the right way up."], "how": "Tap a piece to turn it, then drag it into place.", "demo": "turn"}, {"name": "Read the picture", "kind": "shards", "cols": 3, "rows": 2, "c0": 0, "r0": 2, "pieces": "2-3", "rotate": true, "lines": true, "ref": true, "wear": 0, "seed": 35, "goal": "Goal: rebuild six tiles using the reference.", "rules": ["New: the reference picture shows the finished floor. Tap it to see it larger.", "Pieces arrive turned from here on."], "how": "Match pieces to the reference picture. Tap a piece to turn it."}, {"name": "The full floor", "kind": "shards", "pieces": "2-3", "rotate": true, "lines": true, "ref": true, "tools": true, "wear": 1, "seed": 21, "goal": "Goal: rebuild the whole mosaic, all 12 tiles.", "rules": ["All 12 tiles, every piece turned, the reference starting to wear.", "New: hold an empty spot on the table, or tap ✦, for tools. Each has 3 uses.", "Pinch the board to zoom in."], "how": "Join, turn and place. Hold the table, or tap ✦, for tools.", "demo": "tools"}, {"name": "Lost lines", "kind": "shards", "pieces": "2-3", "rotate": true, "lines": false, "ref": true, "tools": true, "wear": 2, "seed": 22, "goal": "Goal: rebuild the mosaic with no tile lines.", "rules": ["The tile lines are gone and the reference is worn.", "A gold seal means no tools used."], "how": "No tile lines, a worn reference, and turned pieces. Use your tools when you need them."}, {"name": "Boss · The Sundial", "kind": "sundial", "seed": 0, "goal": "Goal: open the hatch beneath the sundial.", "rules": ["The riddle on the gnomon reads:", "“At the zenith, the sun marks the first. At the solstice, the second. As the full moon rises, the shadow calls upon the key.”", "Turn the brass dials: Hour moves the sun and moon, Season sets the time of year, Moon sets the moon phase.", "When the shadow touches a carving, it glows. Set the three lock wheels and try the lock."], "how": "Turn the Hour, Season and Moon dials, read the shadow, then set the lock."}];
 const STORY=[
  ['Long ago, master artists set whole worlds in stone, one tiny tile at a time.',0],
  ['Floods, quakes and thieves broke their mosaics and scattered the pieces across the earth.',1],
