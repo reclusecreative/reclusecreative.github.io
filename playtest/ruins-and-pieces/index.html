@@ -4,54 +4,56 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#1b1510">
+<meta name="theme-color" content="#ece6da">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Ruins &amp; Pieces">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<title>Ruins & Pieces mobile prototype 0.9</title>
-<meta name="claude:search" content="A phone-first prototype of a mosaic restoration puzzle game. A short skippable story opens it, then eight levels teach rebuilding a broken tile, turning pieces, placing tiles against a worn reference, repairing cracked tiles and laying shards straight into a mosaic. A press-and-hold ring of restoration tools, Credits per level and a menu with a level list and story replay. Dark lab table with a lapis and gold mosaic.">
+<title>Ruins & Pieces mobile prototype 0.10</title>
+<meta name="claude:search" content="A phone-first prototype of a mosaic restoration puzzle game. A short skippable story opens it, then eight levels teach rebuilding a broken tile, turning pieces, placing tiles against a worn reference, repairing cracked tiles and laying shards straight into a mosaic. A press-and-hold ring of restoration tools, Credits per level and a menu with a level list and story replay. Light marble table with a lapis and gold mosaic.">
 <style>
-:root{--bg:#1b1510;--panel:#271f17;--ink:#f4ead8;--muted:#cdbda4;--accent:#e9b44c;--accent-ink:#1b1510;--line:#4a3b2c}
+:root{--bg:#ece6da;--panel:#f7f2e9;--ink:#2a2118;--muted:#5c4c3a;--accent:#e9b44c;--bronze:#7a4f0e;--accent-ink:#2a2118;--line:#b3a58c}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overscroll-behavior:none;overflow:hidden}
 body{font:-apple-system-body;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;
  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
 button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;min-height:48px;min-width:48px;padding:0 14px;cursor:pointer}
-button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button:focus-visible{outline:3px solid var(--bronze);outline-offset:2px}
 button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
 button:disabled{opacity:.45}
 main{flex:1;position:relative;min-height:0}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;-webkit-touch-callout:none}
 .float[hidden]{display:none}.float{position:absolute;top:8px;display:flex;gap:8px;z-index:3}
-.fab{width:48px;height:48px;padding:0;border-radius:50%;background:rgba(20,14,9,.6);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:1.5px solid rgba(244,234,216,.45);font-size:20px;font-weight:700}
-.fab.gold{color:var(--accent);border-color:var(--accent)}
-#lvl{position:absolute;left:12px;top:12px;z-index:3;font-weight:600;background:rgba(20,14,9,.6);padding:8px 12px;border-radius:12px;pointer-events:none}
-#back{position:absolute;left:8px;top:8px;z-index:3;background:rgba(20,14,9,.7)}
+.fab{width:48px;height:48px;padding:0;border-radius:50%;background:linear-gradient(#fbf8f2,#e9e1d2);box-shadow:0 2px 6px rgba(60,40,20,.28),inset 0 1px 0 #fff;border:1.5px solid #b3a58c;color:var(--ink);font-size:20px;font-weight:700}
+.fab.gold{color:var(--bronze);border-color:var(--bronze)}
+#lvl{position:absolute;left:12px;top:12px;z-index:3;font-weight:600;background:rgba(251,248,242,.9);box-shadow:0 1px 4px rgba(60,40,20,.2);padding:8px 12px;border-radius:12px;pointer-events:none}
+#back{position:absolute;left:8px;top:8px;z-index:3;background:#fbf8f2;box-shadow:0 2px 6px rgba(60,40,20,.25)}
 #hint{padding:6px 14px 10px;color:var(--muted);font-size:.9em;text-align:center;min-height:2.6em}
-#toast{position:absolute;left:50%;top:42%;transform:translateX(-50%);background:#000c;color:var(--ink);padding:10px 16px;border-radius:12px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;text-align:center;z-index:6}
+#toast{position:absolute;left:50%;top:42%;transform:translateX(-50%);background:rgba(42,33,24,.92);color:#f8f3ea;padding:10px 16px;border-radius:12px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;text-align:center;z-index:6}
 #toast.on{opacity:1}
-.sheet{position:absolute;inset:0;background:#0009;display:flex;align-items:flex-end;justify-content:center;padding:12px;z-index:5}
+.sheet{position:absolute;inset:0;background:rgba(40,30,20,.35);display:flex;align-items:flex-end;justify-content:center;padding:12px;z-index:5}
 .sheet[hidden]{display:none}
-.card{background:rgba(32,25,19,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:20px;padding:18px;max-width:440px;width:100%;max-height:100%;overflow:auto}
+.card{box-shadow:0 8px 30px rgba(40,30,20,.3);background:rgba(250,246,238,.97);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:20px;padding:18px;max-width:440px;width:100%;max-height:100%;overflow:auto}
 .card h2{margin:0 0 6px;font-size:1.4em}
 .card p{margin:0 0 14px;color:var(--muted)}
-#infoL{margin:0 0 14px;padding-left:1.2em;color:#f4ead8;line-height:1.45}#infoL li{margin:0 0 6px}#infoL:empty{display:none}
-.goal{color:#e9b44c!important;font-weight:600}
+#infoL{margin:0 0 14px;padding-left:1.2em;color:var(--ink);line-height:1.45}#infoL li{margin:0 0 6px}#infoL:empty{display:none}
+.goal{color:var(--bronze)!important;font-weight:600}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row button{flex:1}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 16px}
-.stats div{background:#0003;border-radius:12px;padding:8px;text-align:center}
-.stats b{display:block;font-size:1.5em;color:var(--accent)}
+.stats div{background:rgba(120,95,60,.1);border-radius:12px;padding:8px;text-align:center}
+.stats b{display:block;font-size:1.5em;color:var(--bronze)}
 #levels{display:grid;gap:8px;margin:12px 0}#levels button{text-align:left}
-#credits{color:var(--accent);font-weight:600}
-#story{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;justify-content:flex-end;padding:16px;pointer-events:none}
+#credits{color:var(--bronze);font-weight:600}
+#story{color:#f4ead8;position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;justify-content:flex-end;padding:16px;pointer-events:none}
 #story[hidden]{display:none}
 #storyText{font-size:1.35em;line-height:1.35;margin:0 0 16px;text-shadow:0 2px 8px #000}
 #story .row{pointer-events:auto}
-#storySkip{position:absolute;top:8px;right:8px;pointer-events:auto;background:rgba(20,14,9,.6)}
+#storySkip{position:absolute;top:8px;right:8px;pointer-events:auto;background:rgba(20,14,9,.6);color:#f4ead8;border-color:#6b5a45}
+#story button{background:rgba(20,14,9,.6);color:#f4ead8;border-color:#6b5a45}#story button.primary{background:var(--accent);color:#2a2118}
+body.dark{background:#1b1510}
 @media (prefers-reduced-motion:reduce){#toast{transition:none}}
 </style>
 </head>
@@ -71,7 +73,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
     <h2 id="ovT"></h2><p id="ovP"></p><div class="stats" id="ovS"></div>
     <div class="row"><button id="ovA">Play again</button><button id="ovB" class="primary"></button></div></div></div>
   <div id="menu" class="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="menuT">
-    <h2 id="menuT">Ruins &amp; Pieces</h2><p>Prototype 0.9 · <span id="credits"></span></p>
+    <h2 id="menuT">Ruins &amp; Pieces</h2><p>Prototype 0.10 · <span id="credits"></span></p>
     <div class="row"><button id="restart">Restart level</button><button id="replayStory">Replay story</button></div>
     <div id="levels"></div>
     <div class="row"><button id="fullBtn">Full screen</button><button id="unlockAll">Unlock all levels</button></div>
@@ -84,7 +86,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 <script>
 
 {
-const VERSION = '0.9';
+const VERSION = '0.10';
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* ---------- seeded randomness (E13) ---------- */
@@ -192,7 +194,13 @@ function drawFrag(ctx,f,art,T,lift,flash,crack=.45){
   ctx.lineJoin='round';ctx.lineWidth=1.6/T;ctx.strokeStyle=`rgba(20,10,0,${crack})`;ctx.stroke();
   if(flash>0){ctx.lineWidth=4/T;ctx.strokeStyle=`rgba(255,214,120,${flash})`;ctx.stroke()}
 }
-function bgTable(ctx,w,h){ctx.fillStyle='#231b14';ctx.fillRect(0,0,w,h);const gr=ctx.createRadialGradient(w/2,h/2,10,w/2,h/2,Math.max(w,h)*.7);gr.addColorStop(0,'rgba(255,220,170,.07)');gr.addColorStop(1,'rgba(0,0,0,.25)');ctx.fillStyle=gr;ctx.fillRect(0,0,w,h)}
+let MARB=null;
+function marble(w,h){if(MARB&&MARB.width===Math.round(w)&&MARB.height===Math.round(h))return MARB;const c=document.createElement('canvas');c.width=Math.round(w);c.height=Math.round(h);const g=c.getContext('2d'),r=rng(77);
+  g.fillStyle='#e8e1d4';g.fillRect(0,0,w,h);for(let i=0;i<900;i++){g.fillStyle=`rgba(${120+r()*60|0},${105+r()*50|0},${85+r()*40|0},${.03+r()*.04})`;g.beginPath();g.arc(r()*w,r()*h,1+r()*6,0,7);g.fill()}
+  for(let v=0;v<7;v++){let x=r()*w,y=r()*h*.2-40,a=.9+r()*.8;g.beginPath();g.moveTo(x,y);for(let k=0;k<40;k++){a+=(r()-.5)*.5;x+=Math.cos(a)*22;y+=Math.sin(a)*22;g.lineTo(x,y)}
+    g.strokeStyle=`rgba(110,95,75,${.06+r()*.08})`;g.lineWidth=.6+r()*1.6;g.stroke()}
+  const gr=g.createRadialGradient(w/2,h/2,10,w/2,h/2,Math.max(w,h)*.75);gr.addColorStop(0,'rgba(255,255,255,.35)');gr.addColorStop(1,'rgba(90,70,40,.14)');g.fillStyle=gr;g.fillRect(0,0,w,h);MARB=c;return c}
+function bgTable(ctx,w,h){ctx.drawImage(marble(w,h),0,0,w,h)}
 function rrect(ctx,x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h)}
 
 /* ---------- repair table: rebuild one tile from fragments (E14, E15) ---------- */
@@ -362,22 +370,22 @@ class Shards{
     ctx.fillStyle='#f4ead8';ctx.font='13px system-ui,sans-serif';ctx.fillText('Tap a tool, or tap away to close',R.x,Math.min(this.h-8,R.y+136));ctx.textAlign='left'}
   draw(ctx){const{w,h,S,bx,by}=this;bgTable(ctx,w,h);
     const C=this.C,RW=this.RW,n=this.pieces.filter(p=>p.placed).length;
-    if(this.st.ref){ctx.fillStyle='#000';ctx.fillRect(10,10,this.refW+4,this.refH+4);this.drawRef(ctx,12,12,this.refW,this.refH);
-      ctx.fillStyle='#f4ead8';ctx.font='600 15px system-ui,sans-serif';ctx.fillText(`Placed ${n} / ${this.pieces.length}`,this.refW+26,80);ctx.fillStyle='#cdbda4';ctx.font='14px system-ui,sans-serif';ctx.fillText('Tap picture to enlarge',this.refW+26,101);
+    if(this.st.ref){ctx.fillStyle='#6f6250';ctx.fillRect(10,10,this.refW+4,this.refH+4);this.drawRef(ctx,12,12,this.refW,this.refH);
+      ctx.fillStyle='#2a2118';ctx.font='600 15px system-ui,sans-serif';ctx.fillText(`Placed ${n} / ${this.pieces.length}`,this.refW+26,80);ctx.fillStyle='#5c4c3a';ctx.font='14px system-ui,sans-serif';ctx.fillText('Tap picture to enlarge',this.refW+26,101);
       if(this.st.tools){ctx.fillText('Hold the table for tools',this.refW+26,121)}}
-    else{ctx.fillStyle='#cdbda4';ctx.font='600 15px system-ui,sans-serif';ctx.textAlign='center';ctx.fillText(`Placed ${n} / ${this.pieces.length}`,w/2,by-16);ctx.textAlign='left'}
-    ctx.fillStyle='#120d09';ctx.fillRect(bx-6,by-6,C*S+12,RW*S+12);ctx.fillStyle='#1d1610';ctx.fillRect(bx,by,C*S,RW*S);
-    if(this.st.lines){ctx.strokeStyle='rgba(244,234,216,.16)';ctx.lineWidth=1.5;ctx.beginPath();for(let i=1;i<C;i++){ctx.moveTo(bx+i*S,by);ctx.lineTo(bx+i*S,by+RW*S)}for(let i=1;i<RW;i++){ctx.moveTo(bx,by+i*S);ctx.lineTo(bx+C*S,by+i*S)}ctx.stroke()}
-    ctx.strokeStyle='#e9b44c55';ctx.lineWidth=2;ctx.strokeRect(bx-1,by-1,C*S+2,RW*S+2);
-    ctx.fillStyle='#16110c';rrect(ctx,this.tx-54,this.trayY-6,this.cols*this.cell+108,this.trayH+12,14);ctx.fill();
+    else{ctx.fillStyle='#5c4c3a';ctx.font='600 15px system-ui,sans-serif';ctx.textAlign='center';ctx.fillText(`Placed ${n} / ${this.pieces.length}`,w/2,by-16);ctx.textAlign='left'}
+    ctx.save();ctx.shadowColor='rgba(60,40,20,.35)';ctx.shadowBlur=10;ctx.shadowOffsetY=3;ctx.fillStyle='#8a7c66';ctx.fillRect(bx-6,by-6,C*S+12,RW*S+12);ctx.restore();ctx.fillStyle='#b5a891';ctx.fillRect(bx,by,C*S,RW*S);ctx.fillStyle='rgba(60,40,20,.18)';ctx.fillRect(bx,by,C*S,4);ctx.fillRect(bx,by,4,RW*S);
+    if(this.st.lines){ctx.strokeStyle='rgba(70,55,35,.28)';ctx.lineWidth=1.5;ctx.beginPath();for(let i=1;i<C;i++){ctx.moveTo(bx+i*S,by);ctx.lineTo(bx+i*S,by+RW*S)}for(let i=1;i<RW;i++){ctx.moveTo(bx,by+i*S);ctx.lineTo(bx+C*S,by+i*S)}ctx.stroke()}
+    ctx.strokeStyle='#7a4f0e66';ctx.lineWidth=2;ctx.strokeRect(bx-1,by-1,C*S+2,RW*S+2);
+    ctx.fillStyle='#d3c8b4';rrect(ctx,this.tx-54,this.trayY-6,this.cols*this.cell+108,this.trayH+12,14);ctx.fill();
     const dp=this.drag&&this.drag.moved?this.drag.p:null;
     for(const p of this.pieces)if(p.placed&&p!==dp)this.drawPiece(ctx,p,false);
     ctx.save();ctx.beginPath();ctx.rect(this.tx-4,this.trayY-6,this.cols*this.cell+8,this.trayH+12);ctx.clip();
     for(const p of this.pieces)if(!p.placed&&p!==dp)this.drawPiece(ctx,p,false);ctx.restore();
     // pager arrows
     const ay=this.trayY+this.trayH/2;[[this.tx-28,-1],[this.tx+this.cols*this.cell+28,1]].forEach(([x,d])=>{const on=d<0?this.page>0:this.page<this.pages-1;
-      ctx.fillStyle=on?'#e9b44c':'#4a3b2c';ctx.beginPath();ctx.moveTo(x-d*8,ay-14);ctx.lineTo(x+d*8,ay);ctx.lineTo(x-d*8,ay+14);ctx.closePath();ctx.fill()});
-    ctx.fillStyle='#cdbda4';ctx.font='13px system-ui,sans-serif';ctx.textAlign='center';ctx.fillText(`${this.page+1} / ${this.pages}`,this.tx-28,this.trayY+this.trayH-4);ctx.textAlign='left';
+      ctx.fillStyle=on?'#7a4f0e':'#c2b59d';ctx.beginPath();ctx.moveTo(x-d*8,ay-14);ctx.lineTo(x+d*8,ay);ctx.lineTo(x-d*8,ay+14);ctx.closePath();ctx.fill()});
+    ctx.fillStyle='#5c4c3a';ctx.font='13px system-ui,sans-serif';ctx.textAlign='center';ctx.fillText(`${this.page+1} / ${this.pages}`,this.tx-28,this.trayY+this.trayH-4);ctx.textAlign='left';
     if(dp)this.drawPiece(ctx,dp,true);
     const now=performance.now();if(this.loupe&&now<this.loupe.until){const p=this.loupe.p,[hx,hy]=this.home(p);ctx.save();ctx.translate(hx,hy);ctx.scale(this.S,this.S);ctx.translate(-p.f.centroid[0],-p.f.centroid[1]);tracePoly(ctx,p.f.poly);ctx.setLineDash([6/this.S,4/this.S]);ctx.lineWidth=3/this.S;ctx.strokeStyle=`rgba(233,180,76,${.6+.4*Math.sin(now/150)})`;ctx.stroke();ctx.restore()}
     if(this.ring)this.drawRing(ctx);
@@ -441,10 +449,10 @@ function storyArt(g,w,h,k){g.fillStyle='#120d09';g.fillRect(0,0,w,h);const H=Mat
   if(k===0){g.fillStyle='rgba(18,13,9,.25)';g.fillRect(x,y,W,H)}
   g.restore();g.strokeStyle='#e9b44c55';g.lineWidth=2;g.strokeRect(x-6,y-6,W+12,H+12)}
 const StoryScene={layout(w,h){this.w=w;this.h=h},update(){},draw(g){storyArt(g,this.w,this.h,STORY[app.story][1])},down(){},move(){},up(){nextStory()}};
-function playStory(){app.story=0;document.querySelector('.float').hidden=true;$('lvl').hidden=true;app.scene=StoryScene;size();renderStory();show('story')}
+function playStory(){document.body.classList.add('dark');app.story=0;document.querySelector('.float').hidden=true;$('lvl').hidden=true;app.scene=StoryScene;size();renderStory();show('story')}
 function renderStory(){$('storyText').textContent=STORY[app.story][0];$('storyNext').textContent=app.story<STORY.length-1?'Next':'Begin'}
 function nextStory(){app.story++;if(app.story>=STORY.length){endStory();return}renderStory()}
-function endStory(){hide('story');document.querySelector('.float').hidden=false;save.seen=true;persist();startLevel(Math.min(save.done,LEVELS.length-1))}
+function endStory(){document.body.classList.remove('dark');hide('story');document.querySelector('.float').hidden=false;save.seen=true;persist();startLevel(Math.min(save.done,LEVELS.length-1))}
 /* levels */
 function startLevel(i){app.level=i;app.repairFrom=null;app.start=performance.now();const L=LEVELS[i];let s;
   if(L.kind==='tile')s=new Repair({frags:fracture(PATTERN_FOR[L.pieces],L.seed),art:PLAIN,rotate:L.rotate,seed:L.seed,topPad:56,uprightOnDone:true,onDone:r=>levelDone({moves:r.moves,misses:0})});
