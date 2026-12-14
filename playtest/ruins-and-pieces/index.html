@@ -2,11 +2,16 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="robots" content="noindex">
+<meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#1b1510">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Ruins & Pieces mobile prototype 0.4</title>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ruins &amp; Pieces">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Ruins & Pieces mobile prototype 0.5</title>
 <meta name="claude:search" content="A phone-first prototype of a mosaic restoration puzzle game. A short skippable story opens it, then eight levels teach rebuilding a broken tile, turning pieces, placing tiles against a worn reference, repairing cracked tiles and laying shards straight into a mosaic. A press-and-hold ring of restoration tools, Credits per level and a menu with a level list and story replay. Dark lab table with a lapis and gold mosaic.">
 <style>
 :root{--bg:#1b1510;--panel:#271f17;--ink:#f4ead8;--muted:#cdbda4;--accent:#e9b44c;--accent-ink:#1b1510;--line:#4a3b2c}
@@ -54,7 +59,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
   <div id="lvl" hidden></div>
   <button id="back" hidden>&#8592; Back</button>
   <div class="float" style="right:8px">
-    <button class="fab gold" id="tools" aria-label="Tools" hidden>&#10022;</button>
+    <button class="fab gold" id="tools" aria-label="Tools">&#10022;</button>
     <button class="fab" id="infoBtn" aria-label="How to play">i</button>
     <button class="fab" id="menuBtn" aria-label="Menu">&#8801;</button>
   </div>
@@ -64,19 +69,20 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
     <h2 id="ovT"></h2><p id="ovP"></p><div class="stats" id="ovS"></div>
     <div class="row"><button id="ovA">Play again</button><button id="ovB" class="primary"></button></div></div></div>
   <div id="menu" class="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="menuT">
-    <h2 id="menuT">Ruins &amp; Pieces</h2><p>Prototype 0.4 · <span id="credits"></span></p>
+    <h2 id="menuT">Ruins &amp; Pieces</h2><p>Prototype 0.5 · <span id="credits"></span></p>
     <div class="row"><button id="restart">Restart level</button><button id="replayStory">Replay story</button></div>
     <div id="levels"></div>
-    <div class="row"><button id="reset">Reset progress</button><button id="menuClose" class="primary">Close</button></div></div></div>
+    <div class="row"><button id="fullBtn">Full screen</button><button id="unlockAll">Unlock all levels</button></div>
+    <div class="row" style="margin-top:8px"><button id="reset">Reset progress</button><button id="menuClose" class="primary">Close</button></div></div></div>
   <div id="info" class="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="infoT">
-    <h2 id="infoT"></h2><p id="infoP"></p><p>Tap the reference picture to see it larger. Wrong drops send a piece back to the tray.</p>
+    <h2 id="infoT"></h2><p id="infoP"></p><p id="infoX">Tap the reference picture to see it larger. Wrong drops send a piece back to the tray.</p>
     <div class="row"><button id="infoClose" class="primary">Got it</button></div></div></div>
 </main>
 <div id="hint"></div>
 <script>
 
 {
-const VERSION = '0.4';
+const VERSION = '0.5';
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* ---------- seeded randomness (E13) ---------- */
@@ -428,7 +434,7 @@ function setScene(s){hide('over');app.scene=s;const r=cv.getBoundingClientRect()
 const show=id=>$(id).hidden=false,hide=id=>$(id).hidden=true;
 function chrome(){const L=LEVELS[app.level],inRep=app.scene instanceof Repair&&app.repairFrom;
   $('back').hidden=!inRep;$('lvl').hidden=!!inRep||L.kind!=='tile';$('lvl').textContent=`Level ${app.level+1} · ${L.name}`;
-  $('tools').hidden=!(app.scene instanceof Shards);
+  $('tools').style.opacity=app.scene instanceof Shards?1:.45;
   $('hint').textContent=inRep?'Rebuild the tile, then it returns to the tray.':L.how}
 /* story */
 function storyArt(g,w,h,k){g.fillStyle='#120d09';g.fillRect(0,0,w,h);const H=Math.min(h*.62,w*1.1),W=H*.75,x=(w-W)/2,y=h*.08;
@@ -462,15 +468,20 @@ function levelDone(r){const i=app.level,earned=20+(r.misses?0:10)+(r.tools?0:5);
   $('ovA').onclick=()=>startLevel(i);$('ovB').textContent=i<LEVELS.length-1?'Next level':'Level list';$('ovB').onclick=()=>{i<LEVELS.length-1?startLevel(i+1):openMenu()};show('over');$('ovB').focus()}
 /* menu and info */
 function openMenu(){hide('over');$('credits').textContent=`${save.credits} Credits`;
-  $('levels').innerHTML=LEVELS.map((L,i)=>`<button data-i="${i}" ${i>save.done?'disabled':''}>${i+1} · ${L.name}${i<save.done?' ✓':''}</button>`).join('');
+  $('levels').innerHTML=LEVELS.map((L,i)=>`<button data-i="${i}" ${i>save.done&&!save.unlockAll?'disabled':''}>${i+1} · ${L.name}${i<save.done?' ✓':''}</button>`).join('');
   $('levels').querySelectorAll('button').forEach(b=>b.onclick=()=>{hide('menu');startLevel(+b.dataset.i)});show('menu')}
 $('menuBtn').onclick=openMenu;$('menuClose').onclick=()=>hide('menu');
 $('replayStory').onclick=()=>{hide('menu');playStory()};
 $('restart').onclick=()=>{hide('menu');startLevel(app.level)};
+$('unlockAll').onclick=()=>{save.unlockAll=true;persist();openMenu()};
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone;
+$('fullBtn').onclick=()=>{const d=document.documentElement;if(document.fullscreenElement){document.exitFullscreen();return}
+  if(d.requestFullscreen&&document.fullscreenEnabled){d.requestFullscreen().then(()=>hide('menu')).catch(()=>homeTip())}else homeTip()};
+function homeTip(){hide('menu');$('infoT').textContent='Play full screen';$('infoP').textContent=/iPhone|iPad|iPod/.test(navigator.userAgent)?'iPhone: tap Share, then Add to Home Screen. Open the game from its new icon and it fills the whole screen.':'Open your browser menu and choose Add to Home screen or Install app. Open the game from its new icon and it fills the whole screen.';$('infoX').hidden=true;show('info')}
 $('reset').onclick=()=>{save={done:0,credits:0,seen:false};persist();hide('menu');playStory()};
-$('infoBtn').onclick=()=>{$('infoT').textContent=`Level ${app.level+1} · ${LEVELS[app.level].name}`;$('infoP').textContent=LEVELS[app.level].how;show('info')};
+$('infoBtn').onclick=()=>{$('infoT').textContent=`Level ${app.level+1} · ${LEVELS[app.level].name}`;$('infoP').textContent=LEVELS[app.level].how;$('infoX').hidden=false;show('info')};
 $('infoClose').onclick=()=>hide('info');
-$('tools').onclick=()=>{if(app.scene instanceof Shards){app.scene.openRing(app.scene.w/2,app.scene.h/2,false)}};
+$('tools').onclick=()=>{if(app.scene instanceof Shards){app.scene.openRing(app.scene.w/2,app.scene.h/2,false)}else toast('Tools unlock at level 7. Menu → Unlock all levels, then pick 7.')};
 $('back').onclick=()=>{const s=app.repairFrom;app.repairFrom=null;setScene(s)};
 $('storyNext').onclick=nextStory;$('storySkip').onclick=endStory;
 /* input */
