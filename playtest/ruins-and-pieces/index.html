@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Ruins &amp; Pieces">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<title>Ruins & Pieces mobile prototype 0.5</title>
+<title>Ruins & Pieces mobile prototype 0.6</title>
 <meta name="claude:search" content="A phone-first prototype of a mosaic restoration puzzle game. A short skippable story opens it, then eight levels teach rebuilding a broken tile, turning pieces, placing tiles against a worn reference, repairing cracked tiles and laying shards straight into a mosaic. A press-and-hold ring of restoration tools, Credits per level and a menu with a level list and story replay. Dark lab table with a lapis and gold mosaic.">
 <style>
 :root{--bg:#1b1510;--panel:#271f17;--ink:#f4ead8;--muted:#cdbda4;--accent:#e9b44c;--accent-ink:#1b1510;--line:#4a3b2c}
@@ -69,7 +69,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
     <h2 id="ovT"></h2><p id="ovP"></p><div class="stats" id="ovS"></div>
     <div class="row"><button id="ovA">Play again</button><button id="ovB" class="primary"></button></div></div></div>
   <div id="menu" class="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="menuT">
-    <h2 id="menuT">Ruins &amp; Pieces</h2><p>Prototype 0.5 · <span id="credits"></span></p>
+    <h2 id="menuT">Ruins &amp; Pieces</h2><p>Prototype 0.6 · <span id="credits"></span></p>
     <div class="row"><button id="restart">Restart level</button><button id="replayStory">Replay story</button></div>
     <div id="levels"></div>
     <div class="row"><button id="fullBtn">Full screen</button><button id="unlockAll">Unlock all levels</button></div>
@@ -82,7 +82,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 <script>
 
 {
-const VERSION = '0.5';
+const VERSION = '0.6';
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* ---------- seeded randomness (E13) ---------- */
@@ -225,7 +225,7 @@ class Repair{
   move(x,y){const d=this.drag;if(!d)return;if(!d.moved&&Math.hypot(x-d.sx,y-d.sy)>8)d.moved=true;
     if(d.moved){d.g.cx=Math.min(this.w-10,Math.max(10,x+d.ox));d.g.cy=Math.min(this.h-10,Math.max(10,y+d.oy));d.g.dcx=d.g.cx;d.g.dcy=d.g.cy}}
   up(){const d=this.drag;if(!d)return;this.drag=null;this.moves++;
-    if(!d.moved){if(this.rotate){d.g.rot+=90;this.fit(d.g);buzz(6)}return}
+    if(!d.moved){if(this.rotate){d.g.rot+=90;this.fit(d.g);buzz(6)}else noTurn();return}
     this.tryMerge(d.g)}
   tryMerge(cur){let again=true;
     while(again){again=false;for(const h of this.groups){if(h===cur||mod(cur.rot-h.rot,360)!==0)continue;
@@ -297,7 +297,7 @@ class Section{
     if(!d.moved&&Math.hypot(x-d.sx,y-d.sy)>8){if(d.t.broken){d.cancel=true;d.t.shake=1;buzz(30);toast('Cracked. Tap it to repair it first.');return}d.moved=true}
     if(d.moved){d.t.dx=x;d.t.dy=y-Math.min(this.S*.3,44);d.t.ds+=(this.S-d.t.ds)*.35}}
   up(){const d=this.drag;if(!d)return;this.drag=null;const t=d.t;if(d.cancel)return;
-    if(!d.moved){if(t.broken){openRepair(this,t)}else if(this.st.rotate){t.rot+=90;this.turns++;buzz(6)}return}
+    if(!d.moved){if(t.broken){openRepair(this,t)}else if(this.st.rotate){t.rot+=90;this.turns++;buzz(6)}else noTurn();return}
     const c=Math.floor((t.dx-this.bx)/this.S),r=Math.floor((t.dy-this.by)/this.S);
     if(c>=0&&c<3&&r>=0&&r<4){const slot=r*3+c;
       if(slot===t.idx&&mod(t.rot,360)===0){t.placed=true;t.glow=1;buzz(15);this.place(false);
@@ -395,12 +395,12 @@ class Shards{
   up(){if(this.hold){clearTimeout(this.hold.t);this.hold=null}
     if(this.ring&&this.ring.fromHold){const it=this.ring.hover;this.ring.fromHold=false;this.ring.hover=null;if(it)this.useTool(it.k);return}
     const d=this.drag;if(!d)return;this.drag=null;const p=d.p;
-    if(!d.moved){if(this.st.rotate){p.rot+=90;this.turns++;buzz(6)}return}
+    if(!d.moved){if(this.st.rotate){p.rot+=90;this.turns++;buzz(6)}else noTurn();return}
     const[hx,hy]=this.home(p),onBoard=p.dx>this.bx&&p.dx<this.bx+3*this.S&&p.dy>this.by&&p.dy<this.by+4*this.S;
-    if(onBoard){const near=Math.hypot(p.dx-hx,p.dy-hy)<Math.max(16,this.S*.16)&&mod(p.rot,360)===0;
+    if(onBoard){const near=Math.hypot(p.dx-hx,p.dy-hy)<Math.max(22,this.S*.24)&&mod(p.rot,360)===0;
       if(near&&(p.frame||p.nb.some(q=>q.placed))){p.placed=true;p.glow=1;buzz(15);this.place(false);
         if(this.pieces.every(q=>q.placed)){this.done=true;buzz([20,40,20]);setTimeout(()=>winShards(this),RM.matches?200:700)}return}
-      if(near)toast('Right spot. It needs the frame or a placed neighbor to hold.');
+      if(near){toast('Right spot, but nothing to hold it yet. Build in from the frame: place a piece it touches first.');p.shake=1;buzz(15);this.place(false);return}
       this.misses++;p.shake=1;buzz(30)}
     this.place(false)}
 }
@@ -412,10 +412,10 @@ const LEVELS=[
  {name:'A broken tile',kind:'tile',pieces:2,rotate:false,seed:3,how:'Drag the two pieces together until the broken edges fit.'},
  {name:'Three pieces',kind:'tile',pieces:3,rotate:false,seed:5,how:'Each broken edge fits only one other piece. The straight edges are the outside of the tile.'},
  {name:'Turn it',kind:'tile',pieces:3,rotate:true,seed:8,how:'Pieces now arrive turned. Tap a piece to turn it a quarter turn.'},
- {name:'First mosaic',kind:'section',broken:0,pieces:'2-3',rotate:false,wear:0,seed:11,how:'Drag each tile to its place, using the reference in the corner.'},
+ {name:'First mosaic',kind:'section',broken:0,pieces:'2-3',rotate:false,wear:0,seed:11,how:'Drag each tile to its place, using the reference in the corner. No turning here: tiles arrive upright.'},
  {name:'Turned tiles',kind:'section',broken:0,pieces:'2-3',rotate:true,wear:1,seed:12,how:'Tiles arrive turned, and the reference is worn. Tap a tile to turn it.'},
  {name:'Cracked tiles',kind:'section',broken:2,pieces:'2-3',rotate:true,wear:1,seed:14,how:'A tile with a crack badge must be rebuilt first. Tap it to open the repair table.'},
- {name:'Shards',kind:'shards',pieces:'2-3',rotate:false,lines:true,wear:1,seed:21,how:'Every tile is broken. A piece holds when it touches the frame or a placed neighbor. New: hold the table for tools.'},
+ {name:'Shards',kind:'shards',pieces:'2-3',rotate:false,lines:true,wear:1,seed:21,how:'No turning here: pieces arrive upright. Every tile is broken. Build in from the edges: a piece holds when it touches the frame or a placed neighbor. New: hold the table for tools.'},
  {name:'Lost lines',kind:'shards',pieces:'2-3',rotate:true,lines:false,wear:2,seed:22,how:'No tile lines, a worn reference, and turned pieces. Use your tools when you need them.'}
 ];
 const STORY=[
@@ -427,6 +427,7 @@ let save={done:0,credits:0,seen:false};try{const v=JSON.parse(localStorage.getIt
 function persist(){try{localStorage.setItem('rp-save',JSON.stringify(save))}catch(e){}}
 const app={scene:null,level:0,start:0,repairFrom:null,story:-1};
 function buzz(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+function noTurn(){if(app.level>=3)toast('No turning this level. Every piece arrives upright.')}
 let tt;function toast(m){const e=$('toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2200)}
 const fmt=ms=>{const s=Math.round(ms/1000);return`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};
 function size(){const r=cv.getBoundingClientRect();DPR=Math.min(3,window.devicePixelRatio||1);cv.width=Math.round(r.width*DPR);cv.height=Math.round(r.height*DPR);app.scene&&app.scene.layout(r.width,r.height)}
