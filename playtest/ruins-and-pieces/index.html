@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Ruins &amp; Pieces">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<title>Ruins & Pieces mobile prototype 0.12</title>
+<title>Ruins & Pieces mobile prototype 0.13</title>
 <meta name="claude:search" content="A phone-first prototype of a mosaic restoration puzzle game. A short skippable story opens it, then eight levels teach rebuilding a broken tile, turning pieces, placing tiles against a worn reference, repairing cracked tiles and laying shards straight into a mosaic. A press-and-hold ring of restoration tools, Credits per level and a menu with a level list and story replay. Light marble table with a lapis and gold mosaic.">
 <style>
 :root{--bg:#ece6da;--panel:#f7f2e9;--ink:#2a2118;--muted:#5c4c3a;--accent:#e9b44c;--bronze:#7a4f0e;--accent-ink:#2a2118;--line:#b3a58c}
@@ -73,7 +73,7 @@ body.dark{background:#1b1510}
     <h2 id="ovT"></h2><p id="ovP"></p><div class="stats" id="ovS"></div>
     <div class="row"><button id="ovA">Play again</button><button id="ovB" class="primary"></button></div></div></div>
   <div id="menu" class="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="menuT">
-    <h2 id="menuT">Ruins &amp; Pieces</h2><p>Prototype 0.12 · <span id="credits"></span></p>
+    <h2 id="menuT">Ruins &amp; Pieces</h2><p>Prototype 0.13 · <span id="credits"></span></p>
     <div class="row"><button id="restart">Restart level</button><button id="replayStory">Replay story</button></div>
     <div id="levels"></div>
     <div class="row"><button id="fullBtn">Full screen</button><button id="unlockAll">Unlock all levels</button></div>
@@ -86,7 +86,7 @@ body.dark{background:#1b1510}
 <script>
 
 {
-const VERSION = '0.12';
+const VERSION = '0.13';
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* ---------- seeded randomness (E13) ---------- */
@@ -335,7 +335,20 @@ class Shards{
     this.refH=Math.round(Math.max(112,Math.min(128,h*.15)));this.refW=Math.round(this.refH*.75);
     this.refW=Math.round(this.refH*.75*(this.C/3)/(this.RW/4));
     const top=this.st.ref?pad+this.refH+10:pad+112,avail=this.trayY-12-top;this.S=Math.floor(Math.min((w-2*pad)/this.C,avail/this.RW,230));
-    this.bx=Math.round((w-this.C*this.S)/2);this.by=Math.round(top+(avail-this.RW*this.S)/2);this.tx=Math.round((w-this.cols*cell)/2);this.place(true)}
+    this.bx=Math.round((w-this.C*this.S)/2);this.by=Math.round(top+(avail-this.RW*this.S)/2);this.S0=this.S;this.bx0=this.bx;this.by0=this.by;this.z=1;this.ay=top-8;this.ah=this.trayY-6-this.ay;this.tx=Math.round((w-this.cols*cell)/2);this.place(true)}
+  setView(z,mx,my,u,v){z=Math.min(3,Math.max(1,z));this.z=z;if(z===1){this.S=this.S0;this.bx=this.bx0;this.by=this.by0}
+    else{const S=this.S0*z,W=this.C*S,H=this.RW*S;let bx=mx-u*S,by=my-v*S;
+      bx=W>this.w-24?Math.min(12,Math.max(this.w-12-W,bx)):(this.w-W)/2;by=H>this.ah-12?Math.min(this.ay+6,Math.max(this.ay+this.ah-6-H,by)):this.ay+(this.ah-H)/2;this.S=S;this.bx=bx;this.by=by}
+    for(const p of this.pieces)if(p.placed){[p.x,p.y]=this.home(p);p.s=this.S;p.dx=p.x;p.dy=p.y;p.ds=p.s}else{p.s=Math.min(this.S,this.traySize(p))}}
+  gStart(a,b){if(this.hold){clearTimeout(this.hold.t);this.hold=null}this.ring=null;
+    if(this.drag){this.g={mode:'turn',a0:Math.atan2(b[1]-a[1],b[0]-a[0]),rot0:this.drag.p.rot,steps:0};return}
+    const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;this.g={mode:'zoom',d0:Math.hypot(b[0]-a[0],b[1]-a[1])||1,z0:this.z,u:(mx-this.bx)/this.S,v:(my-this.by)/this.S}}
+  gMove(a,b){const g=this.g;if(!g)return;
+    if(g.mode==='turn'){let d=(Math.atan2(b[1]-a[1],b[0]-a[0])-g.a0)*180/Math.PI;d=((d+540)%360)-180;const st=Math.round(d/90);
+      if(st!==g.steps){if(!this.st.rotate){if(!g.warned){g.warned=1;noTurn()}return}g.steps=st;this.drag.p.rot=g.rot0+st*90;this.turns++;buzz(6)}return}
+    const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;this.setView(g.z0*Math.hypot(b[0]-a[0],b[1]-a[1])/g.d0,mx,my,g.u,g.v);
+    if(this.z>1&&!this.zoomTold){this.zoomTold=1;toast('Pinch in or double-tap the board to zoom back out.')}}
+  gEnd(){const g=this.g;this.g=null;return g&&g.mode}
   home(p){return[this.bx+(p.lc+p.f.centroid[0])*this.S,this.by+(p.lr+p.f.centroid[1])*this.S]}
   drawRef(ctx,x,y,w,h){const st=this.st;ctx.drawImage(this.ref,(st.c0||0)*100,(st.r0||0)*100,this.C*100,this.RW*100,x,y,w,h)}
   traySize(p){let m=0;for(const q of p.f.poly)m=Math.max(m,Math.abs(q[0]-p.f.centroid[0]),Math.abs(q[1]-p.f.centroid[1]));return Math.min(this.S||999,(this.cell-4)/(2*m))}
@@ -374,12 +387,13 @@ class Shards{
       ctx.fillStyle='#2a2118';ctx.font='600 15px system-ui,sans-serif';ctx.fillText(`Placed ${n} / ${this.pieces.length}`,this.refW+26,80);ctx.fillStyle='#5c4c3a';ctx.font='14px system-ui,sans-serif';ctx.fillText('Tap picture to enlarge',this.refW+26,101);
       if(this.st.tools){ctx.fillText('Hold the table for tools',this.refW+26,121)}}
     else{ctx.textAlign='center';ctx.fillStyle='#2a2118';ctx.font='600 18px system-ui,sans-serif';ctx.fillText(`Level ${app.level+1} · ${LEVELS[app.level].name}`,w/2,84);ctx.fillStyle='#5c4c3a';ctx.font='600 15px system-ui,sans-serif';ctx.fillText(`Placed ${n} / ${this.pieces.length}`,w/2,108);ctx.textAlign='left'}
+    ctx.save();ctx.beginPath();ctx.rect(0,this.ay,w,this.ah);ctx.clip();
     ctx.save();ctx.shadowColor='rgba(60,40,20,.35)';ctx.shadowBlur=10;ctx.shadowOffsetY=3;ctx.fillStyle='#8a7c66';ctx.fillRect(bx-6,by-6,C*S+12,RW*S+12);ctx.restore();ctx.fillStyle='#b5a891';ctx.fillRect(bx,by,C*S,RW*S);ctx.fillStyle='rgba(60,40,20,.18)';ctx.fillRect(bx,by,C*S,4);ctx.fillRect(bx,by,4,RW*S);
     if(this.st.lines){ctx.strokeStyle='rgba(70,55,35,.28)';ctx.lineWidth=1.5;ctx.beginPath();for(let i=1;i<C;i++){ctx.moveTo(bx+i*S,by);ctx.lineTo(bx+i*S,by+RW*S)}for(let i=1;i<RW;i++){ctx.moveTo(bx,by+i*S);ctx.lineTo(bx+C*S,by+i*S)}ctx.stroke()}
     ctx.strokeStyle='#7a4f0e66';ctx.lineWidth=2;ctx.strokeRect(bx-1,by-1,C*S+2,RW*S+2);
-    ctx.fillStyle='#d3c8b4';rrect(ctx,this.tx-40,this.trayY-6,this.cols*this.cell+80,this.trayH+12,14);ctx.fill();
     const dp=this.drag&&this.drag.moved?this.drag.p:null;
-    for(const p of this.pieces)if(p.placed&&p!==dp)this.drawPiece(ctx,p,false);
+    for(const p of this.pieces)if(p.placed&&p!==dp)this.drawPiece(ctx,p,false);ctx.restore();
+    ctx.fillStyle='#d3c8b4';rrect(ctx,this.tx-40,this.trayY-6,this.cols*this.cell+80,this.trayH+12,14);ctx.fill();
     ctx.save();ctx.beginPath();ctx.rect(this.tx-4,this.trayY-6,this.cols*this.cell+8,this.trayH+12);ctx.clip();
     const hp=this.drag&&!this.drag.moved?this.drag.p:null;for(const p of this.pieces)if(!p.placed&&p!==dp&&p!==hp)this.drawPiece(ctx,p,false);ctx.restore();if(hp)this.drawPiece(ctx,hp,true);
     // pager arrows
@@ -397,7 +411,9 @@ class Shards{
     if(this.st.ref&&x<this.refW+20&&y<this.refH+20){this.refOpen=true;return}
     if(y>this.trayY-6&&y<this.trayY+this.trayH+6){if(x<this.tx-4){if(this.page>0){this.page--;this.place(false)}return}if(x>this.tx+this.cols*this.cell+4){if(this.page<this.pages-1){this.page++;this.place(false)}return}}
     const p=this.unplaced().find(p=>Math.abs(x-p.x)<this.cell/2&&Math.abs(y-p.y)<this.cell/2);
-    if(!p){if(!this.st.tools)return;this.hold={x,y,t:setTimeout(()=>{this.hold=null;this.openRing(x,y,true)},450)};return}this.drag={p,sx:x,sy:y,moved:false,t:performance.now()}}
+    if(!p){const now=performance.now(),inB=x>this.bx&&x<this.bx+this.C*this.S&&y>this.by&&y<this.by+this.RW*this.S&&y>this.ay&&y<this.ay+this.ah;
+      if(inB&&this.lastTap&&now-this.lastTap.t<320&&Math.hypot(x-this.lastTap.x,y-this.lastTap.y)<40){this.lastTap=null;if(this.hold){clearTimeout(this.hold.t);this.hold=null}this.setView(this.z>1?1:2,x,y,(x-this.bx)/this.S,(y-this.by)/this.S);if(this.z>1&&!this.zoomTold){this.zoomTold=1;toast('Pinch in or double-tap the board to zoom back out.')}return}
+      this.lastTap={t:now,x,y};if(!this.st.tools)return;this.hold={x,y,t:setTimeout(()=>{this.hold=null;this.openRing(x,y,true)},450)};return}this.drag={p,sx:x,sy:y,moved:false,t:performance.now()}}
   move(x,y){if(this.hold&&Math.hypot(x-this.hold.x,y-this.hold.y)>10){clearTimeout(this.hold.t);this.hold=null}
     if(this.ring&&this.ring.fromHold)this.ring.hover=this.ringHit(x,y)||null;
     const d=this.drag;if(!d)return;if(!d.moved&&Math.hypot(x-d.sx,y-d.sy)>8)d.moved=true;
@@ -406,7 +422,7 @@ class Shards{
     if(this.ring&&this.ring.fromHold){const it=this.ring.hover;this.ring.fromHold=false;this.ring.hover=null;if(it)this.useTool(it.k);return}
     const d=this.drag;if(!d)return;this.drag=null;const p=d.p;
     if(!d.moved){if(this.st.rotate){p.rot+=90;this.turns++;buzz(6)}else noTurn();return}
-    const[hx,hy]=this.home(p),onBoard=p.dx>this.bx&&p.dx<this.bx+this.C*this.S&&p.dy>this.by&&p.dy<this.by+this.RW*this.S;
+    const[hx,hy]=this.home(p),onBoard=p.dx>this.bx&&p.dx<this.bx+this.C*this.S&&p.dy>this.by&&p.dy<this.by+this.RW*this.S&&p.dy>this.ay&&p.dy<this.ay+this.ah;
     if(onBoard){const near=Math.hypot(p.dx-hx,p.dy-hy)<Math.max(22,this.S*.24)&&mod(p.rot,360)===0;
       if(near&&(p.frame||p.nb.some(q=>q.placed))){p.placed=true;p.glow=1;buzz(15);this.place(false);
         if(this.pieces.every(q=>q.placed)){this.done=true;buzz([20,40,20]);setTimeout(()=>winShards(this),RM.matches?200:700)}return}
@@ -489,10 +505,21 @@ $('tools').onclick=()=>{if(app.scene instanceof Shards&&LEVELS[app.level].tools)
 $('back').onclick=()=>{const s=app.repairFrom;app.repairFrom=null;setScene(s)};
 $('storyNext').onclick=nextStory;$('storySkip').onclick=endStory;
 /* input */
-let pid=null;const pt=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
-cv.addEventListener('pointerdown',e=>{if(pid!==null)return;pid=e.pointerId;cv.setPointerCapture(pid);app.scene.down(...pt(e))});
-cv.addEventListener('pointermove',e=>{if(e.pointerId===pid)app.scene.move(...pt(e))});
-const end=e=>{if(e.pointerId!==pid)return;pid=null;app.scene.up(...pt(e))};
+let pid=null,gest=false,swallow=false;const pts=new Map();const pt=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+const two=()=>[...pts.values()].slice(0,2);
+cv.addEventListener('pointerdown',e=>{pts.set(e.pointerId,pt(e));try{cv.setPointerCapture(e.pointerId)}catch(_){}
+  if(pts.size===2&&app.scene.gStart&&!gest){gest=true;app.scene.gStart(...two());return}
+  if(pid!==null||gest||swallow)return;pid=e.pointerId;app.scene.down(...pt(e))});
+cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,pt(e));
+  if(gest){if(pts.size>=2)app.scene.gMove(...two());if(e.pointerId===pid&&app.scene.g&&app.scene.g.mode==='turn')app.scene.move(...pt(e));return}
+  if(e.pointerId===pid)app.scene.move(...pt(e))});
+const end=e=>{const had=pts.delete(e.pointerId);
+  if(gest){if(pts.size<2){gest=false;const mode=app.scene.gEnd();
+      if(mode==='turn'&&pid!==null){if(e.pointerId===pid){pid=null;app.scene.up(...pt(e))}}
+      else{if(pid!==null&&app.scene.drag){app.scene.drag=null;app.scene.place&&app.scene.place(false)}pid=null;swallow=pts.size>0}}
+    else if(e.pointerId===pid)pid=null;return}
+  if(swallow){if(pts.size===0)swallow=false;return}
+  if(e.pointerId!==pid)return;pid=null;app.scene.up(...pt(e))};
 cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 new ResizeObserver(size).observe(cv);
