@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Ruins &amp; Pieces">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<title>Ruins & Pieces mobile prototype 0.6</title>
+<title>Ruins & Pieces mobile prototype 0.7</title>
 <meta name="claude:search" content="A phone-first prototype of a mosaic restoration puzzle game. A short skippable story opens it, then eight levels teach rebuilding a broken tile, turning pieces, placing tiles against a worn reference, repairing cracked tiles and laying shards straight into a mosaic. A press-and-hold ring of restoration tools, Credits per level and a menu with a level list and story replay. Dark lab table with a lapis and gold mosaic.">
 <style>
 :root{--bg:#1b1510;--panel:#271f17;--ink:#f4ead8;--muted:#cdbda4;--accent:#e9b44c;--accent-ink:#1b1510;--line:#4a3b2c}
@@ -39,6 +39,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 .card{background:rgba(32,25,19,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:20px;padding:18px;max-width:440px;width:100%;max-height:100%;overflow:auto}
 .card h2{margin:0 0 6px;font-size:1.4em}
 .card p{margin:0 0 14px;color:var(--muted)}
+#infoL{margin:0 0 14px;padding-left:1.2em;color:#f4ead8;line-height:1.45}#infoL li{margin:0 0 6px}#infoL:empty{display:none}
+.goal{color:#e9b44c!important;font-weight:600}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row button{flex:1}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 16px}
 .stats div{background:#0003;border-radius:12px;padding:8px;text-align:center}
@@ -69,20 +71,20 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
     <h2 id="ovT"></h2><p id="ovP"></p><div class="stats" id="ovS"></div>
     <div class="row"><button id="ovA">Play again</button><button id="ovB" class="primary"></button></div></div></div>
   <div id="menu" class="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="menuT">
-    <h2 id="menuT">Ruins &amp; Pieces</h2><p>Prototype 0.6 · <span id="credits"></span></p>
+    <h2 id="menuT">Ruins &amp; Pieces</h2><p>Prototype 0.7 · <span id="credits"></span></p>
     <div class="row"><button id="restart">Restart level</button><button id="replayStory">Replay story</button></div>
     <div id="levels"></div>
     <div class="row"><button id="fullBtn">Full screen</button><button id="unlockAll">Unlock all levels</button></div>
     <div class="row" style="margin-top:8px"><button id="reset">Reset progress</button><button id="menuClose" class="primary">Close</button></div></div></div>
   <div id="info" class="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="infoT">
-    <h2 id="infoT"></h2><p id="infoP"></p><p id="infoX">Tap the reference picture to see it larger. Wrong drops send a piece back to the tray.</p>
+    <h2 id="infoT"></h2><p id="infoP"></p><ul id="infoL"></ul><p id="infoX">Tap the reference picture to see it larger. Wrong drops send a piece back to the tray.</p>
     <div class="row"><button id="infoClose" class="primary">Got it</button></div></div></div>
 </main>
 <div id="hint"></div>
 <script>
 
 {
-const VERSION = '0.6';
+const VERSION = '0.7';
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* ---------- seeded randomness (E13) ---------- */
@@ -409,14 +411,14 @@ class Shards{
 const $=id=>document.getElementById(id),cv=$('c'),ctx=cv.getContext('2d');let DPR=1;
 const ART=makeArt(),PLAIN=makePlain();
 const LEVELS=[
- {name:'A broken tile',kind:'tile',pieces:2,rotate:false,seed:3,how:'Drag the two pieces together until the broken edges fit.'},
- {name:'Three pieces',kind:'tile',pieces:3,rotate:false,seed:5,how:'Each broken edge fits only one other piece. The straight edges are the outside of the tile.'},
- {name:'Turn it',kind:'tile',pieces:3,rotate:true,seed:8,how:'Pieces now arrive turned. Tap a piece to turn it a quarter turn.'},
- {name:'First mosaic',kind:'section',broken:0,pieces:'2-3',rotate:false,wear:0,seed:11,how:'Drag each tile to its place, using the reference in the corner. No turning here: tiles arrive upright.'},
- {name:'Turned tiles',kind:'section',broken:0,pieces:'2-3',rotate:true,wear:1,seed:12,how:'Tiles arrive turned, and the reference is worn. Tap a tile to turn it.'},
- {name:'Cracked tiles',kind:'section',broken:2,pieces:'2-3',rotate:true,wear:1,seed:14,how:'A tile with a crack badge must be rebuilt first. Tap it to open the repair table.'},
- {name:'Shards',kind:'shards',pieces:'2-3',rotate:false,lines:true,wear:1,seed:21,how:'No turning here: pieces arrive upright. Every tile is broken. Build in from the edges: a piece holds when it touches the frame or a placed neighbor. New: hold the table for tools.'},
- {name:'Lost lines',kind:'shards',pieces:'2-3',rotate:true,lines:false,wear:2,seed:22,how:'No tile lines, a worn reference, and turned pieces. Use your tools when you need them.'}
+ {name:'A broken tile',kind:'tile',pieces:2,rotate:false,seed:3,goal:"Goal: join the broken tile back into one piece.",rules:["Drag a piece onto its partner. Matching broken edges snap together.", "Straight edges are the outside of the tile."],how:'Drag the two pieces together until the broken edges fit.'},
+ {name:'Three pieces',kind:'tile',pieces:3,rotate:false,seed:5,goal:"Goal: rebuild a tile from three pieces.",rules:["Each broken edge fits only one other piece.", "Join any two first, then add the third."],how:'Each broken edge fits only one other piece. The straight edges are the outside of the tile.'},
+ {name:'Turn it',kind:'tile',pieces:3,rotate:true,seed:8,goal:"Goal: rebuild the tile, with pieces turned.",rules:["New: tap a piece to turn it a quarter turn.", "Pieces only snap when they face the same way."],how:'Pieces now arrive turned. Tap a piece to turn it a quarter turn.'},
+ {name:'First mosaic',kind:'section',broken:0,pieces:'2-3',rotate:false,wear:0,seed:11,goal:"Goal: put 12 tiles back in their places.",rules:["Use the reference picture in the corner as your guide.", "Drag a tile to its square. A wrong square sends it back.", "No turning on this level. Tiles arrive upright."],how:'Drag each tile to its place, using the reference in the corner. No turning here: tiles arrive upright.'},
+ {name:'Turned tiles',kind:'section',broken:0,pieces:'2-3',rotate:true,wear:1,seed:12,goal:"Goal: place all 12 tiles, now turned.",rules:["Tap a tile to turn it, then drag it to its square.", "The reference is worn, so look closely."],how:'Tiles arrive turned, and the reference is worn. Tap a tile to turn it.'},
+ {name:'Cracked tiles',kind:'section',broken:2,pieces:'2-3',rotate:true,wear:1,seed:14,goal:"Goal: repair the cracked tiles, then finish the mosaic.",rules:["A tile with a crack badge must be rebuilt first. Tap it to open the repair table.", "Repaired tiles go back to the tray, ready to place."],how:'A tile with a crack badge must be rebuilt first. Tap it to open the repair table.'},
+ {name:'Shards',kind:'shards',pieces:'2-3',rotate:false,lines:true,wear:1,seed:21,goal:"Goal: rebuild the mosaic from loose shards.",rules:["Every tile is broken into shards. Drag each one to its spot.", "Work in from the edges. A shard only sticks when it touches the frame or a shard already placed.", "A right spot with nothing next to it bounces back with no penalty. Place a neighbor first.", "No turning on this level. Shards arrive upright.", "New: hold an empty spot on the table, or tap \u2726, for tools."],how:'No turning here: pieces arrive upright. Every tile is broken. Build in from the edges: a piece holds when it touches the frame or a placed neighbor. New: hold the table for tools.'},
+ {name:'Lost lines',kind:'shards',pieces:'2-3',rotate:true,lines:false,wear:2,seed:22,goal:"Goal: rebuild the mosaic with no tile lines.",rules:["The grid lines are gone, the reference is worn, and shards arrive turned. Tap a shard to turn it.", "Same rule as before: work in from the frame and your placed shards.", "Tools have 3 uses each. Using none earns a bonus."],how:'No tile lines, a worn reference, and turned pieces. Use your tools when you need them.'}
 ];
 const STORY=[
  ['Long ago, master artists set whole worlds in stone, one tiny tile at a time.',0],
@@ -427,6 +429,8 @@ let save={done:0,credits:0,seen:false};try{const v=JSON.parse(localStorage.getIt
 function persist(){try{localStorage.setItem('rp-save',JSON.stringify(save))}catch(e){}}
 const app={scene:null,level:0,start:0,repairFrom:null,story:-1};
 function buzz(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+function levelCard(){const i=app.level,L=LEVELS[i];$('infoT').textContent=`Level ${i+1} · ${L.name}`;$('infoP').textContent=L.goal;$('infoP').className='goal';
+  $('infoL').innerHTML=L.rules.map(r=>`<li>${r}</li>`).join('');$('infoX').hidden=L.kind==='tile';show('info')}
 function noTurn(){if(app.level>=3)toast('No turning this level. Every piece arrives upright.')}
 let tt;function toast(m){const e=$('toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2200)}
 const fmt=ms=>{const s=Math.round(ms/1000);return`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};
@@ -455,7 +459,7 @@ function startLevel(i){app.level=i;app.repairFrom=null;app.start=performance.now
   if(L.kind==='tile')s=new Repair({frags:fracture(PATTERN_FOR[L.pieces],L.seed),art:PLAIN,rotate:L.rotate,seed:L.seed,topPad:56,uprightOnDone:true,onDone:r=>levelDone({moves:r.moves,misses:0})});
   if(L.kind==='section')s=new Section({seed:L.seed,st:L});
   if(L.kind==='shards')s=new Shards({seed:L.seed,st:L});
-  setScene(s);toast(`Level ${i+1}: ${L.name}`)}
+  setScene(s);levelCard()}
 function openRepair(sec,t){app.repairFrom=sec;
   if(!t.repair)t.repair=new Repair({topPad:56,frags:t.frags,art:t.art,rotate:sec.st.rotate,seed:sec.seed*7+t.idx,uprightOnDone:false,
     onDone:res=>{t.broken=false;t.repaired=true;t.rot=res.rot;t.dr=res.rot;t.repair=null;t.glow=1;sec.repairs++;app.repairFrom=null;setScene(sec)}});
@@ -478,9 +482,9 @@ $('unlockAll').onclick=()=>{save.unlockAll=true;persist();openMenu()};
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone;
 $('fullBtn').onclick=()=>{const d=document.documentElement;if(document.fullscreenElement){document.exitFullscreen();return}
   if(d.requestFullscreen&&document.fullscreenEnabled){d.requestFullscreen().then(()=>hide('menu')).catch(()=>homeTip())}else homeTip()};
-function homeTip(){hide('menu');$('infoT').textContent='Play full screen';$('infoP').textContent=/iPhone|iPad|iPod/.test(navigator.userAgent)?'iPhone: tap Share, then Add to Home Screen. Open the game from its new icon and it fills the whole screen.':'Open your browser menu and choose Add to Home screen or Install app. Open the game from its new icon and it fills the whole screen.';$('infoX').hidden=true;show('info')}
+function homeTip(){hide('menu');$('infoT').textContent='Play full screen';$('infoP').textContent=/iPhone|iPad|iPod/.test(navigator.userAgent)?'iPhone: tap Share, then Add to Home Screen. Open the game from its new icon and it fills the whole screen.':'Open your browser menu and choose Add to Home screen or Install app. Open the game from its new icon and it fills the whole screen.';$('infoX').hidden=true;$('infoL').innerHTML='';$('infoP').className='';show('info')}
 $('reset').onclick=()=>{save={done:0,credits:0,seen:false};persist();hide('menu');playStory()};
-$('infoBtn').onclick=()=>{$('infoT').textContent=`Level ${app.level+1} · ${LEVELS[app.level].name}`;$('infoP').textContent=LEVELS[app.level].how;$('infoX').hidden=false;show('info')};
+$('infoBtn').onclick=levelCard;
 $('infoClose').onclick=()=>hide('info');
 $('tools').onclick=()=>{if(app.scene instanceof Shards){app.scene.openRing(app.scene.w/2,app.scene.h/2,false)}else toast('Tools unlock at level 7. Menu → Unlock all levels, then pick 7.')};
 $('back').onclick=()=>{const s=app.repairFrom;app.repairFrom=null;setScene(s)};
