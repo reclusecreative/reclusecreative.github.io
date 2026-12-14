@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Ruins &amp; Pieces">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<title>Ruins & Pieces mobile prototype 0.8</title>
+<title>Ruins & Pieces mobile prototype 0.9</title>
 <meta name="claude:search" content="A phone-first prototype of a mosaic restoration puzzle game. A short skippable story opens it, then eight levels teach rebuilding a broken tile, turning pieces, placing tiles against a worn reference, repairing cracked tiles and laying shards straight into a mosaic. A press-and-hold ring of restoration tools, Credits per level and a menu with a level list and story replay. Dark lab table with a lapis and gold mosaic.">
 <style>
 :root{--bg:#1b1510;--panel:#271f17;--ink:#f4ead8;--muted:#cdbda4;--accent:#e9b44c;--accent-ink:#1b1510;--line:#4a3b2c}
@@ -71,7 +71,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
     <h2 id="ovT"></h2><p id="ovP"></p><div class="stats" id="ovS"></div>
     <div class="row"><button id="ovA">Play again</button><button id="ovB" class="primary"></button></div></div></div>
   <div id="menu" class="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="menuT">
-    <h2 id="menuT">Ruins &amp; Pieces</h2><p>Prototype 0.8 · <span id="credits"></span></p>
+    <h2 id="menuT">Ruins &amp; Pieces</h2><p>Prototype 0.9 · <span id="credits"></span></p>
     <div class="row"><button id="restart">Restart level</button><button id="replayStory">Replay story</button></div>
     <div id="levels"></div>
     <div class="row"><button id="fullBtn">Full screen</button><button id="unlockAll">Unlock all levels</button></div>
@@ -84,7 +84,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 <script>
 
 {
-const VERSION = '0.8';
+const VERSION = '0.9';
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* ---------- seeded randomness (E13) ---------- */
@@ -312,22 +312,24 @@ function sides(f){const out=[],e=1e-6;for(let i=0;i<f.poly.length;i++){const a=f
   else if(Math.abs(a[1])<e)out.push(['T',Math.min(a[0],b[0]),Math.max(a[0],b[0])]);else out.push(['B',Math.min(a[0],b[0]),Math.max(a[0],b[0])])}return out}
 class Shards{
   constructor(o){Object.assign(this,o);const r=rng(this.seed*191+5),st=this.st,range=st.pieces.split('-').map(Number);
-    this.pieces=[];
-    for(let k=0;k<12;k++){const fr=fracture(PATTERN_FOR[range[0]+Math.floor(r()*(range[1]-range[0]+1))],this.seed*211+k);
-      fr.forEach(f=>{const rot=st.rotate?90*Math.floor(r()*4):0;this.pieces.push({tile:k,f,sd:sides(f),rot,dr:rot,placed:false,x:0,y:0,s:0,dx:null,dy:0,ds:0,shake:0,glow:0,nb:[]})})}
-        for(const p of this.pieces){p.nb=[...p.f.nb].map(i=>this.pieces.find(q=>q.tile===p.tile&&q.f.id===i));
-      const c=p.tile%3,rw=Math.floor(p.tile/3);p.frame=p.sd.some(([s])=>(s==='L'&&c===0)||(s==='R'&&c===2)||(s==='T'&&rw===0)||(s==='B'&&rw===3))}
-    const opp={L:'R',R:'L',T:'B',B:'T'},step={L:-1,R:1,T:-3,B:3};
-    for(const p of this.pieces)for(const [s,lo,hi] of p.sd){const c=p.tile%3;if((s==='L'&&c===0)||(s==='R'&&c===2))continue;const k=p.tile+step[s];if(k<0||k>11)continue;
-      for(const q of this.pieces)if(q.tile===k&&q.sd.some(([s2,lo2,hi2])=>s2===opp[s]&&Math.min(hi,hi2)-Math.max(lo,lo2)>.01)&&!p.nb.includes(q))p.nb.push(q)}
+    this.pieces=[];const C=this.C=st.cols||3,RW=this.RW=st.rows||4,c0=st.c0||0,r0=st.r0||0,N=C*RW;
+    for(let j=0;j<N;j++){const lc=j%C,lr=Math.floor(j/C),k=(r0+lr)*3+c0+lc;const fr=fracture(PATTERN_FOR[range[0]+Math.floor(r()*(range[1]-range[0]+1))],this.seed*211+k);
+      fr.forEach(f=>{const rot=st.rotate?90*Math.floor(r()*4):0;this.pieces.push({tile:k,slot:j,lc,lr,f,sd:sides(f),rot,dr:rot,placed:false,x:0,y:0,s:0,dx:null,dy:0,ds:0,shake:0,glow:0,nb:[]})})}
+    for(const p of this.pieces){p.nb=[...p.f.nb].map(i=>this.pieces.find(q=>q.slot===p.slot&&q.f.id===i));
+      p.frame=p.sd.some(([s])=>(s==='L'&&p.lc===0)||(s==='R'&&p.lc===C-1)||(s==='T'&&p.lr===0)||(s==='B'&&p.lr===RW-1))}
+    const opp={L:'R',R:'L',T:'B',B:'T'},step={L:-1,R:1,T:-C,B:C};
+    for(const p of this.pieces)for(const [s,lo,hi] of p.sd){if((s==='L'&&p.lc===0)||(s==='R'&&p.lc===C-1))continue;const k=p.slot+step[s];if(k<0||k>=N)continue;
+      for(const q of this.pieces)if(q.slot===k&&q.sd.some(([s2,lo2,hi2])=>s2===opp[s]&&Math.min(hi,hi2)-Math.max(lo,lo2)>.01)&&!p.nb.includes(q))p.nb.push(q)}
     this.order=shuffle(this.pieces,r);this.page=0;this.ring=null;this.hold=null;this.charges={notes:3,loupe:3,light:3,sort:3};this.peek=0;this.lightUntil=0;this.loupe=null;this.ref=makeRef(ART.full,st.wear,this.seed);this.misses=0;this.turns=0;this.refOpen=false;this.done=false}
   unplaced(){return this.order.filter(p=>!p.placed)}
   layout(w,h){this.w=w;this.h=h;const pad=12,arrow=48,cell=Math.max(52,Math.min(76,Math.floor((w-2*pad-2*arrow)/5)));this.cell=cell;
     this.cols=Math.max(3,Math.floor((w-2*pad-2*arrow)/cell));this.trayH=2*cell;this.trayY=h-pad-this.trayH;this.per=this.cols*2;
     this.refH=Math.round(Math.max(112,Math.min(128,h*.15)));this.refW=Math.round(this.refH*.75);
-    const top=pad+this.refH+10,avail=this.trayY-12-top;this.S=Math.floor(Math.min((w-2*pad)/3,avail/4));
-    this.bx=Math.round((w-3*this.S)/2);this.by=Math.round(top+(avail-4*this.S)/2);this.tx=Math.round((w-this.cols*cell)/2);this.place(true)}
-  home(p){const c=p.tile%3,rw=Math.floor(p.tile/3);return[this.bx+(c+p.f.centroid[0])*this.S,this.by+(rw+p.f.centroid[1])*this.S]}
+    this.refW=Math.round(this.refH*.75*(this.C/3)/(this.RW/4));
+    const top=this.st.ref?pad+this.refH+10:pad+60,avail=this.trayY-12-top;this.S=Math.floor(Math.min((w-2*pad)/this.C,avail/this.RW,230));
+    this.bx=Math.round((w-this.C*this.S)/2);this.by=Math.round(top+(avail-this.RW*this.S)/2);this.tx=Math.round((w-this.cols*cell)/2);this.place(true)}
+  home(p){return[this.bx+(p.lc+p.f.centroid[0])*this.S,this.by+(p.lr+p.f.centroid[1])*this.S]}
+  drawRef(ctx,x,y,w,h){const st=this.st;ctx.drawImage(this.ref,(st.c0||0)*100,(st.r0||0)*100,this.C*100,this.RW*100,x,y,w,h)}
   traySize(p){let m=0;for(const q of p.f.poly)m=Math.max(m,Math.abs(q[0]-p.f.centroid[0]),Math.abs(q[1]-p.f.centroid[1]));return(this.cell-10)/(2*m)}
   place(snap){const u=this.unplaced();this.pages=Math.max(1,Math.ceil(u.length/this.per));this.page=Math.min(this.page,this.pages-1);
     for(const p of this.pieces){if(p.placed){[p.x,p.y]=this.home(p);p.s=this.S}}
@@ -348,7 +350,7 @@ class Shards{
     const now=performance.now();
     if(k==='notes'){this.peek=now+5000}
     if(k==='light'){if(!this.unplaced().some(p=>this.ok(p))){toast('Nothing fits yet.');return}this.lightUntil=now+5000}
-    if(k==='sort'){this.order.sort((a,b)=>a.tile-b.tile||a.f.id-b.f.id);this.page=0;this.place(false);toast('Tray sorted by tile.')}
+    if(k==='sort'){this.order.sort((a,b)=>a.slot-b.slot||a.f.id-b.f.id);this.page=0;this.place(false);toast('Tray sorted by tile.')}
     if(k==='loupe'){const u=this.unplaced(),p=u.find(p=>this.ok(p));if(!p){toast('Nothing fits yet.');return}this.page=Math.floor(u.indexOf(p)/this.per);this.place(false);this.loupe={p,until:now+4000}}
     this.charges[k]--;buzz(15)}
   drawRing(ctx){const R=this.ring,gold='#e9b44c';ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillRect(0,0,this.w,this.h);
@@ -359,12 +361,14 @@ class Shards{
       if(!lock){ctx.fillStyle=on?'#1b1510':gold;ctx.font='9px system-ui,sans-serif';ctx.fillText('●'.repeat(this.charges[it.k])+'○'.repeat(3-this.charges[it.k]),it.x,it.y+22)}}
     ctx.fillStyle='#f4ead8';ctx.font='13px system-ui,sans-serif';ctx.fillText('Tap a tool, or tap away to close',R.x,Math.min(this.h-8,R.y+136));ctx.textAlign='left'}
   draw(ctx){const{w,h,S,bx,by}=this;bgTable(ctx,w,h);
-    ctx.fillStyle='#000';ctx.fillRect(10,10,this.refW+4,this.refH+4);ctx.drawImage(this.ref,12,12,this.refW,this.refH);
-        const n=this.pieces.filter(p=>p.placed).length;ctx.fillStyle='#f4ead8';ctx.font='600 15px system-ui,sans-serif';ctx.fillText(`Placed ${n} / ${this.pieces.length}`,this.refW+26,80);ctx.fillStyle='#cdbda4';ctx.font='14px system-ui,sans-serif';ctx.fillText('Tap the reference to enlarge',this.refW+26,101);
-    ctx.fillStyle='#cdbda4';ctx.font='14px system-ui,sans-serif';ctx.fillText('Hold the table for tools',this.refW+26,121);
-    ctx.fillStyle='#120d09';ctx.fillRect(bx-6,by-6,3*S+12,4*S+12);ctx.fillStyle='#1d1610';ctx.fillRect(bx,by,3*S,4*S);
-    if(this.st.lines){ctx.strokeStyle='rgba(244,234,216,.16)';ctx.lineWidth=1.5;ctx.beginPath();for(let i=1;i<3;i++){ctx.moveTo(bx+i*S,by);ctx.lineTo(bx+i*S,by+4*S)}for(let i=1;i<4;i++){ctx.moveTo(bx,by+i*S);ctx.lineTo(bx+3*S,by+i*S)}ctx.stroke()}
-    ctx.strokeStyle='#e9b44c55';ctx.lineWidth=2;ctx.strokeRect(bx-1,by-1,3*S+2,4*S+2);
+    const C=this.C,RW=this.RW,n=this.pieces.filter(p=>p.placed).length;
+    if(this.st.ref){ctx.fillStyle='#000';ctx.fillRect(10,10,this.refW+4,this.refH+4);this.drawRef(ctx,12,12,this.refW,this.refH);
+      ctx.fillStyle='#f4ead8';ctx.font='600 15px system-ui,sans-serif';ctx.fillText(`Placed ${n} / ${this.pieces.length}`,this.refW+26,80);ctx.fillStyle='#cdbda4';ctx.font='14px system-ui,sans-serif';ctx.fillText('Tap picture to enlarge',this.refW+26,101);
+      if(this.st.tools){ctx.fillText('Hold the table for tools',this.refW+26,121)}}
+    else{ctx.fillStyle='#cdbda4';ctx.font='600 15px system-ui,sans-serif';ctx.textAlign='center';ctx.fillText(`Placed ${n} / ${this.pieces.length}`,w/2,by-16);ctx.textAlign='left'}
+    ctx.fillStyle='#120d09';ctx.fillRect(bx-6,by-6,C*S+12,RW*S+12);ctx.fillStyle='#1d1610';ctx.fillRect(bx,by,C*S,RW*S);
+    if(this.st.lines){ctx.strokeStyle='rgba(244,234,216,.16)';ctx.lineWidth=1.5;ctx.beginPath();for(let i=1;i<C;i++){ctx.moveTo(bx+i*S,by);ctx.lineTo(bx+i*S,by+RW*S)}for(let i=1;i<RW;i++){ctx.moveTo(bx,by+i*S);ctx.lineTo(bx+C*S,by+i*S)}ctx.stroke()}
+    ctx.strokeStyle='#e9b44c55';ctx.lineWidth=2;ctx.strokeRect(bx-1,by-1,C*S+2,RW*S+2);
     ctx.fillStyle='#16110c';rrect(ctx,this.tx-54,this.trayY-6,this.cols*this.cell+108,this.trayH+12,14);ctx.fill();
     const dp=this.drag&&this.drag.moved?this.drag.p:null;
     for(const p of this.pieces)if(p.placed&&p!==dp)this.drawPiece(ctx,p,false);
@@ -378,14 +382,14 @@ class Shards{
     const now=performance.now();if(this.loupe&&now<this.loupe.until){const p=this.loupe.p,[hx,hy]=this.home(p);ctx.save();ctx.translate(hx,hy);ctx.scale(this.S,this.S);ctx.translate(-p.f.centroid[0],-p.f.centroid[1]);tracePoly(ctx,p.f.poly);ctx.setLineDash([6/this.S,4/this.S]);ctx.lineWidth=3/this.S;ctx.strokeStyle=`rgba(233,180,76,${.6+.4*Math.sin(now/150)})`;ctx.stroke();ctx.restore()}
     if(this.ring)this.drawRing(ctx);
     if(now<this.peek){ctx.fillStyle='rgba(0,0,0,.8)';ctx.fillRect(0,0,w,h);const H=Math.min(h-60,(w-40)*4/3),W=H*.75;ctx.drawImage(ART.full,(w-W)/2,(h-H)/2+10,W,H);ctx.fillStyle='#e9b44c';ctx.font='600 15px system-ui,sans-serif';ctx.textAlign='center';ctx.fillText(`Field notes · ${Math.ceil((this.peek-now)/1000)} s`,w/2,(h-H)/2-2);ctx.textAlign='left'}
-    if(this.refOpen){ctx.fillStyle='rgba(0,0,0,.8)';ctx.fillRect(0,0,w,h);const H=Math.min(h-40,(w-40)*4/3),W=H*.75;ctx.drawImage(this.ref,(w-W)/2,(h-H)/2,W,H);
+    if(this.refOpen){ctx.fillStyle='rgba(0,0,0,.8)';ctx.fillRect(0,0,w,h);const ar=this.C/this.RW;let W=w-40,H=W/ar;if(H>h-40){H=h-40;W=H*ar}this.drawRef(ctx,(w-W)/2,(h-H)/2,W,H);
       ctx.fillStyle='#f4ead8';ctx.font='15px system-ui,sans-serif';ctx.textAlign='center';ctx.fillText('Tap anywhere to close',w/2,(h-H)/2-8>14?(h-H)/2-8:h-8);ctx.textAlign='left'}}
   down(x,y){if(this.done)return;if(this.refOpen){this.refOpen=false;return}if(performance.now()<this.peek){this.peek=0;return}
     if(this.ring){const it=this.ringHit(x,y);if(it)this.useTool(it.k);else this.ring=null;return}
-    if(x<this.refW+20&&y<this.refH+20){this.refOpen=true;return}
+    if(this.st.ref&&x<this.refW+20&&y<this.refH+20){this.refOpen=true;return}
     if(y>this.trayY-6&&y<this.trayY+this.trayH+6){if(x<this.tx-4){if(this.page>0){this.page--;this.place(false)}return}if(x>this.tx+this.cols*this.cell+4){if(this.page<this.pages-1){this.page++;this.place(false)}return}}
     const p=this.unplaced().find(p=>Math.abs(x-p.x)<this.cell/2&&Math.abs(y-p.y)<this.cell/2);
-    if(!p){this.hold={x,y,t:setTimeout(()=>{this.hold=null;this.openRing(x,y,true)},450)};return}this.drag={p,sx:x,sy:y,moved:false}}
+    if(!p){if(!this.st.tools)return;this.hold={x,y,t:setTimeout(()=>{this.hold=null;this.openRing(x,y,true)},450)};return}this.drag={p,sx:x,sy:y,moved:false}}
   move(x,y){if(this.hold&&Math.hypot(x-this.hold.x,y-this.hold.y)>10){clearTimeout(this.hold.t);this.hold=null}
     if(this.ring&&this.ring.fromHold)this.ring.hover=this.ringHit(x,y)||null;
     const d=this.drag;if(!d)return;if(!d.moved&&Math.hypot(x-d.sx,y-d.sy)>8)d.moved=true;
@@ -394,7 +398,7 @@ class Shards{
     if(this.ring&&this.ring.fromHold){const it=this.ring.hover;this.ring.fromHold=false;this.ring.hover=null;if(it)this.useTool(it.k);return}
     const d=this.drag;if(!d)return;this.drag=null;const p=d.p;
     if(!d.moved){if(this.st.rotate){p.rot+=90;this.turns++;buzz(6)}else noTurn();return}
-    const[hx,hy]=this.home(p),onBoard=p.dx>this.bx&&p.dx<this.bx+3*this.S&&p.dy>this.by&&p.dy<this.by+4*this.S;
+    const[hx,hy]=this.home(p),onBoard=p.dx>this.bx&&p.dx<this.bx+this.C*this.S&&p.dy>this.by&&p.dy<this.by+this.RW*this.S;
     if(onBoard){const near=Math.hypot(p.dx-hx,p.dy-hy)<Math.max(22,this.S*.24)&&mod(p.rot,360)===0;
       if(near&&(p.frame||p.nb.some(q=>q.placed))){p.placed=true;p.glow=1;buzz(15);this.place(false);
         if(this.pieces.every(q=>q.placed)){this.done=true;buzz([20,40,20]);setTimeout(()=>winShards(this),RM.matches?200:700)}return}
@@ -406,16 +410,7 @@ class Shards{
 /* ---------- game shell (mobile prototype) ---------- */
 const $=id=>document.getElementById(id),cv=$('c'),ctx=cv.getContext('2d');let DPR=1;
 const ART=makeArt(),PLAIN=makePlain();
-const LEVELS=[
- {name:'A broken tile',kind:'tile',pieces:2,rotate:false,seed:3,goal:"Goal: join the broken tile back into one piece.",rules:["Drag a piece onto its partner. Matching broken edges snap together.", "Straight edges are the outside of the tile."],how:'Drag the two pieces together until the broken edges fit.'},
- {name:'Three pieces',kind:'tile',pieces:3,rotate:false,seed:5,goal:"Goal: rebuild a tile from three pieces.",rules:["Each broken edge fits only one other piece.", "Join any two first, then add the third."],how:'Each broken edge fits only one other piece. The straight edges are the outside of the tile.'},
- {name:'Turn it',kind:'tile',pieces:3,rotate:true,seed:8,goal:"Goal: rebuild the tile, with pieces turned.",rules:["New: tap a piece to turn it a quarter turn.", "Pieces only snap when they face the same way."],how:'Pieces now arrive turned. Tap a piece to turn it a quarter turn.'},
- {name:'First mosaic',kind:'section',broken:0,pieces:'2-3',rotate:false,wear:0,seed:11,goal:"Goal: put 12 tiles back in their places.",rules:["Use the reference picture in the corner as your guide.", "Drag a tile to its square. A wrong square sends it back.", "No turning on this level. Tiles arrive upright."],how:'Drag each tile to its place, using the reference in the corner. No turning here: tiles arrive upright.'},
- {name:'Turned tiles',kind:'section',broken:0,pieces:'2-3',rotate:true,wear:1,seed:12,goal:"Goal: place all 12 tiles, now turned.",rules:["Tap a tile to turn it, then drag it to its square.", "The reference is worn, so look closely."],how:'Tiles arrive turned, and the reference is worn. Tap a tile to turn it.'},
- {name:'Cracked tiles',kind:'section',broken:2,pieces:'2-3',rotate:true,wear:1,seed:14,goal:"Goal: repair the cracked tiles, then finish the mosaic.",rules:["A tile with a crack badge must be rebuilt first. Tap it to open the repair table.", "Repaired tiles go back to the tray, ready to place."],how:'A tile with a crack badge must be rebuilt first. Tap it to open the repair table.'},
- {name:'Shards',kind:'shards',pieces:'2-3',rotate:false,lines:true,wear:1,seed:21,goal:"Goal: rebuild the mosaic from loose shards.",rules:["Every tile is broken into shards. Drag each one to its spot.", "Work in from the edges. A shard only sticks when it touches the frame or a shard already placed.", "A right spot with nothing next to it bounces back with no penalty. Place a neighbor first.", "No turning on this level. Shards arrive upright.", "New: hold an empty spot on the table, or tap \u2726, for tools."],how:'No turning here: pieces arrive upright. Every tile is broken. Build in from the edges: a piece holds when it touches the frame or a placed neighbor. New: hold the table for tools.'},
- {name:'Lost lines',kind:'shards',pieces:'2-3',rotate:true,lines:false,wear:2,seed:22,goal:"Goal: rebuild the mosaic with no tile lines.",rules:["The grid lines are gone, the reference is worn, and shards arrive turned. Tap a shard to turn it.", "Same rule as before: work in from the frame and your placed shards.", "Tools have 3 uses each. Using none earns a bonus."],how:'No tile lines, a worn reference, and turned pieces. Use your tools when you need them.'}
-];
+const LEVELS=[{"name": "First fragment", "kind": "shards", "cols": 1, "rows": 1, "c0": 1, "r0": 0, "pieces": "2-2", "rotate": false, "lines": true, "wear": 0, "seed": 31, "goal": "Goal: put the broken tile back in its frame.", "rules": ["Drag each piece from the tray into the frame.", "A piece sticks when it touches the frame edge."], "how": "Drag both pieces from the tray into the frame."}, {"name": "Three pieces", "kind": "shards", "cols": 1, "rows": 1, "c0": 1, "r0": 1, "pieces": "3-3", "rotate": false, "lines": true, "wear": 0, "seed": 32, "goal": "Goal: rebuild a tile from three pieces.", "rules": ["A piece sticks when it touches the frame edge or a piece already placed.", "A piece in the right spot with nothing to hold it bounces back with no penalty."], "how": "A piece holds when it touches the frame or a placed piece."}, {"name": "Two tiles", "kind": "shards", "cols": 2, "rows": 1, "c0": 1, "r0": 2, "pieces": "2-3", "rotate": false, "lines": true, "wear": 0, "seed": 33, "goal": "Goal: rebuild two tiles side by side.", "rules": ["Pieces also hold onto pieces in the next tile.", "The faint line shows where one tile ends and the next begins."], "how": "Pieces hold across tiles too. Work in from the frame."}, {"name": "Turned pieces", "kind": "shards", "cols": 2, "rows": 2, "c0": 0, "r0": 0, "pieces": "2-3", "rotate": true, "lines": true, "wear": 0, "seed": 34, "goal": "Goal: rebuild four tiles, with pieces turned.", "rules": ["New: tap a piece in the tray to turn it a quarter turn.", "A piece only fits when it is the right way up."], "how": "Tap a piece to turn it, then drag it into place."}, {"name": "Read the picture", "kind": "shards", "cols": 3, "rows": 2, "c0": 0, "r0": 2, "pieces": "2-3", "rotate": false, "lines": true, "ref": true, "wear": 0, "seed": 35, "goal": "Goal: rebuild six tiles using the reference.", "rules": ["New: the reference picture in the corner shows the finished floor. Tap it to see it larger.", "Find a piece, then find where it sits in the picture.", "No turning on this level."], "how": "Match each piece to the reference picture. Tap it to enlarge."}, {"name": "The full floor", "kind": "shards", "pieces": "2-3", "rotate": false, "lines": true, "ref": true, "tools": true, "wear": 1, "seed": 21, "goal": "Goal: rebuild the whole mosaic, all 12 tiles.", "rules": ["Same rules: work in from the frame and your placed pieces.", "The reference is starting to wear.", "New: hold an empty spot on the table, or tap ✦, for tools. Each has 3 uses."], "how": "Work in from the edges. Hold the table, or tap ✦, for tools."}, {"name": "Lost lines", "kind": "shards", "pieces": "2-3", "rotate": true, "lines": false, "ref": true, "tools": true, "wear": 2, "seed": 22, "goal": "Goal: rebuild the mosaic with no tile lines.", "rules": ["The grid lines are gone, the reference is worn, and pieces arrive turned.", "Same rule as before: work in from the frame and your placed pieces.", "Using no tools earns a bonus."], "how": "No tile lines, a worn reference, and turned pieces. Use your tools when you need them."}];
 const STORY=[
  ['Long ago, master artists set whole worlds in stone, one tiny tile at a time.',0],
  ['Floods, quakes and thieves broke their mosaics and scattered the pieces across the earth.',1],
@@ -426,16 +421,16 @@ function persist(){try{localStorage.setItem('rp-save',JSON.stringify(save))}catc
 const app={scene:null,level:0,start:0,repairFrom:null,story:-1};
 function buzz(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
 function levelCard(){const i=app.level,L=LEVELS[i];$('infoT').textContent=`Level ${i+1} · ${L.name}`;$('infoP').textContent=L.goal;$('infoP').className='goal';
-  $('infoL').innerHTML=L.rules.map(r=>`<li>${r}</li>`).join('');$('infoX').hidden=L.kind==='tile';show('info')}
-function noTurn(){if(app.level>=3)toast('No turning this level. Every piece arrives upright.')}
+  $('infoL').innerHTML=L.rules.map(r=>`<li>${r}</li>`).join('');$('infoX').hidden=!L.ref;show('info')}
+function noTurn(){if(app.level>=4)toast('No turning this level. Every piece arrives upright.')}
 let tt;function toast(m){const e=$('toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2200)}
 const fmt=ms=>{const s=Math.round(ms/1000);return`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};
 function size(){const r=cv.getBoundingClientRect();DPR=Math.min(3,window.devicePixelRatio||1);cv.width=Math.round(r.width*DPR);cv.height=Math.round(r.height*DPR);app.scene&&app.scene.layout(r.width,r.height)}
 function setScene(s){hide('over');app.scene=s;const r=cv.getBoundingClientRect();s.layout(r.width,r.height);chrome()}
 const show=id=>$(id).hidden=false,hide=id=>$(id).hidden=true;
 function chrome(){const L=LEVELS[app.level],inRep=app.scene instanceof Repair&&app.repairFrom;
-  $('back').hidden=!inRep;$('lvl').hidden=!!inRep||L.kind!=='tile';$('lvl').textContent=`Level ${app.level+1} · ${L.name}`;
-  $('tools').style.opacity=app.scene instanceof Shards?1:.45;
+  $('back').hidden=!inRep;$('lvl').hidden=!!inRep||(L.kind!=='tile'&&!(L.kind==='shards'&&!L.ref));$('lvl').textContent=`Level ${app.level+1} · ${L.name}`;
+  $('tools').style.opacity=app.scene instanceof Shards&&L.tools?1:.45;
   $('hint').textContent=inRep?'Rebuild the tile, then it returns to the tray.':L.how}
 /* story */
 function storyArt(g,w,h,k){g.fillStyle='#120d09';g.fillRect(0,0,w,h);const H=Math.min(h*.62,w*1.1),W=H*.75,x=(w-W)/2,y=h*.08;
@@ -482,7 +477,7 @@ function homeTip(){hide('menu');$('infoT').textContent='Play full screen';$('inf
 $('reset').onclick=()=>{save={done:0,credits:0,seen:false};persist();hide('menu');playStory()};
 $('infoBtn').onclick=levelCard;
 $('infoClose').onclick=()=>hide('info');
-$('tools').onclick=()=>{if(app.scene instanceof Shards){app.scene.openRing(app.scene.w/2,app.scene.h/2,false)}else toast('Tools unlock at level 7. Menu → Unlock all levels, then pick 7.')};
+$('tools').onclick=()=>{if(app.scene instanceof Shards&&LEVELS[app.level].tools){app.scene.openRing(app.scene.w/2,app.scene.h/2,false)}else toast('Tools unlock at level 6. Menu → Unlock all levels, then pick 6.')};
 $('back').onclick=()=>{const s=app.repairFrom;app.repairFrom=null;setScene(s)};
 $('storyNext').onclick=nextStory;$('storySkip').onclick=endStory;
 /* input */
