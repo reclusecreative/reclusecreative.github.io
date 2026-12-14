@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Ruins &amp; Pieces">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<title>Ruins & Pieces mobile prototype 0.15</title>
+<title>Ruins & Pieces mobile prototype 0.16</title>
 <meta name="claude:search" content="A phone-first prototype of a mosaic restoration puzzle game. A short skippable story opens it, then eight levels teach rebuilding a broken tile, turning pieces, placing tiles against a worn reference, repairing cracked tiles and laying shards straight into a mosaic. A press-and-hold ring of restoration tools, Credits per level and a menu with a level list and story replay. Light marble table with a lapis and gold mosaic.">
 <style>
 :root{--bg:#ece6da;--panel:#f7f2e9;--ink:#2a2118;--muted:#5c4c3a;--accent:#e9b44c;--bronze:#7a4f0e;--accent-ink:#2a2118;--line:#b3a58c}
@@ -38,6 +38,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 .sheet[hidden]{display:none}
 .card{box-shadow:0 8px 30px rgba(40,30,20,.3);background:rgba(250,246,238,.97);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:20px;padding:18px;max-width:440px;width:100%;max-height:100%;overflow:auto}
 .card h2{margin:0 0 6px;font-size:1.4em}
+#sealC{position:static;display:block;width:128px;height:128px;margin:0 auto 4px}
+#sealGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:6px 0 16px}#sealGrid figure{margin:0;text-align:center;font-size:.75em;color:var(--muted)}#sealGrid canvas{position:static;width:100%;height:auto;aspect-ratio:1;display:block}
 .card p{margin:0 0 14px;color:var(--muted)}
 #infoL{margin:0 0 14px;padding-left:1.2em;color:var(--ink);line-height:1.45}#infoL li{margin:0 0 6px}#infoL:empty{display:none}
 .goal{color:var(--bronze)!important;font-weight:600}
@@ -70,14 +72,17 @@ body.dark{background:#1b1510}
   <div id="toast" role="status" aria-live="polite"></div>
   <div id="story" hidden><button id="storySkip">Skip</button><p id="storyText"></p><div class="row"><button id="storyNext" class="primary"></button></div></div>
   <div id="over" class="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="ovT">
-    <h2 id="ovT"></h2><p id="ovP"></p><div class="stats" id="ovS"></div>
+    <canvas id="sealC" width="320" height="320" aria-hidden="true"></canvas><h2 id="ovT"></h2><p id="ovP"></p><div class="stats" id="ovS"></div>
     <div class="row"><button id="ovA">Play again</button><button id="ovB" class="primary"></button></div></div></div>
   <div id="menu" class="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="menuT">
-    <h2 id="menuT">Ruins &amp; Pieces</h2><p>Prototype 0.15 · <span id="credits"></span></p>
+    <h2 id="menuT">Ruins &amp; Pieces</h2><p>Prototype 0.16 · <span id="credits"></span></p>
     <div class="row"><button id="restart">Restart level</button><button id="replayStory">Replay story</button></div>
     <div id="levels"></div>
-    <div class="row"><button id="fullBtn">Full screen</button><button id="unlockAll">Unlock all levels</button></div>
+    <div class="row"><button id="sealsBtn">Seals</button><button id="fullBtn">Full screen</button><button id="unlockAll">Unlock all levels</button></div>
     <div class="row" style="margin-top:8px"><button id="reset">Reset progress</button><button id="menuClose" class="primary">Close</button></div></div></div>
+  <div id="journal" class="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="jT">
+    <h2 id="jT">Field journal · Seals</h2><p>Red: restored. Silver: no wrong drops. Gold: no wrong drops and no tools. Replay a level to improve its seal.</p>
+    <div id="sealGrid"></div><div class="row"><button id="jClose" class="primary">Close</button></div></div></div>
   <div id="info" class="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="infoT">
     <h2 id="infoT"></h2><p id="infoP"></p><ul id="infoL"></ul><p id="infoX">Tap the reference picture to see it larger. Wrong drops send a piece back to the tray.</p>
     <div class="row"><button id="infoClose" class="primary">Got it</button></div></div></div>
@@ -86,7 +91,7 @@ body.dark{background:#1b1510}
 <script>
 
 {
-const VERSION = '0.15';
+const VERSION = '0.16';
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* ---------- seeded randomness (E13) ---------- */
@@ -481,11 +486,34 @@ function openRepair(sec,t){app.repairFrom=sec;
   setScene(t.repair)}
 function winSection(sec){levelDone({misses:sec.misses})}
 function winShards(sh){levelDone({misses:sh.misses,tools:Object.values(sh.charges).reduce((a,b)=>a+(3-b),0)})}
-function levelDone(r){const i=app.level,earned=20+(r.misses?0:10)+(r.tools?0:5);save.credits+=earned;save.done=Math.max(save.done,i+1);persist();
-  $('ovT').textContent=i===LEVELS.length-1?'All levels restored':'Restored!';
+const SEAL_TIERS=['red','silver','gold'],WAX={red:['#9e1b1b','#c8452a','#5c0d0d'],silver:['#7d8288','#c9cdd2','#4a4e53'],gold:['#a8740f','#f2c14e','#6b4706'],none:['#d8cfbf','#e6dfd2','#b9ad98']};
+function emblem(g,k,r){g.save();g.lineWidth=r*.07;g.lineCap='round';g.lineJoin='round';g.beginPath();
+  if(k===0){g.arc(0,0,r*.28,0,7);for(let i=0;i<10;i++){const a=i/10*6.283;g.moveTo(Math.cos(a)*r*.38,Math.sin(a)*r*.38);g.lineTo(Math.cos(a)*r*.55,Math.sin(a)*r*.55)}}
+  if(k===1){g.moveTo(-r*.2,-r*.45);g.lineTo(r*.2,-r*.45);g.moveTo(-r*.12,-r*.45);g.quadraticCurveTo(-r*.5,-r*.1,-r*.2,r*.45);g.lineTo(r*.2,r*.45);g.quadraticCurveTo(r*.5,-r*.1,r*.12,-r*.45)}
+  if(k===2){for(let j=-1;j<=1;j++){g.moveTo(-r*.5,j*r*.25);for(let i=0;i<=4;i++)g.quadraticCurveTo(-r*.5+(i+.5)*r*.25-r*.125,j*r*.25+(i%2?r*.12:-r*.12),-r*.5+(i+1)*r*.25-r*.125,j*r*.25)}}
+  if(k===3){g.moveTo(0,r*.5);g.lineTo(0,-r*.5);for(let i=0;i<3;i++){g.moveTo(0,-r*.2+i*r*.22);g.quadraticCurveTo(r*.35,-r*.4+i*r*.22,r*.3,-r*.1+i*r*.22);g.moveTo(0,-r*.2+i*r*.22);g.quadraticCurveTo(-r*.35,-r*.4+i*r*.22,-r*.3,-r*.1+i*r*.22)}}
+  if(k===4){g.moveTo(-r*.55,0);g.quadraticCurveTo(0,-r*.45,r*.55,0);g.quadraticCurveTo(0,r*.45,-r*.55,0);g.moveTo(r*.14,0);g.arc(0,0,r*.14,0,7)}
+  if(k===5){for(let i=0;i<3;i++){const x=-r*.32+i*r*.32;g.moveTo(x,-r*.35);g.lineTo(x,r*.35)}g.moveTo(-r*.5,-r*.42);g.lineTo(r*.5,-r*.42);g.moveTo(-r*.5,r*.42);g.lineTo(r*.5,r*.42)}
+  if(k===6){g.moveTo(-r*.5,r*.15);g.lineTo(r*.5,r*.15);g.lineTo(r*.32,r*.4);g.lineTo(-r*.32,r*.4);g.closePath();g.moveTo(0,r*.15);g.lineTo(0,-r*.5);g.lineTo(r*.35,0);g.lineTo(0,0)}
+  g.stroke();g.restore()}
+function drawSeal(g,S,tier,k,p){const c=S/2,R=S*.4,W=WAX[tier]||WAX.none;g.clearRect(0,0,S,S);
+  const pool=Math.min(1,p/.35),press=p<.35?0:Math.min(1,(p-.35)/.25),lift=p<.6?0:Math.min(1,(p-.6)/.4);
+  if(pool<=0)return;g.save();g.translate(c,c+(1-pool)*-S*.2);const rr=R*(pool<1?.4+.6*pool:1);
+  g.beginPath();const rn=rng(k*31+7);for(let i=0;i<=28;i++){const a=i/28*6.283,q=rr*(1+.06*Math.sin(i*2.7+k)+.03*rn());i?g.lineTo(Math.cos(a)*q,Math.sin(a)*q):g.moveTo(Math.cos(a)*q,Math.sin(a)*q)}g.closePath();
+  g.shadowColor='rgba(40,25,10,.35)';g.shadowBlur=S*.05;g.shadowOffsetY=S*.02;const gr=g.createRadialGradient(-rr*.3,-rr*.3,rr*.1,0,0,rr);gr.addColorStop(0,W[1]);gr.addColorStop(1,W[0]);g.fillStyle=gr;g.fill();g.shadowColor='transparent';
+  if(press>0){g.globalAlpha=Math.min(1,press*1.5);g.beginPath();g.arc(0,0,R*.72,0,7);g.strokeStyle=W[2];g.lineWidth=S*.02;g.stroke();g.strokeStyle=W[2];emblem(g,k,R);g.translate(-S*.006,-S*.006);g.strokeStyle='rgba(255,255,255,.35)';emblem(g,k,R);g.globalAlpha=1}
+  if(press>0&&press<1||p>.35&&lift<1){const sd=lift>0?lift:1-press;g.globalAlpha=1-lift;g.fillStyle='rgba(42,33,24,.85)';g.beginPath();g.arc(0,-sd*S*.25,R*.8,0,7);g.fill();g.globalAlpha=1}
+  if(lift>0&&lift<1){g.save();g.beginPath();g.arc(0,0,rr,0,7);g.clip();const x=-R+lift*R*2.4;const sh=g.createLinearGradient(x-R*.3,0,x+R*.3,0);sh.addColorStop(0,'rgba(255,255,255,0)');sh.addColorStop(.5,'rgba(255,255,255,.45)');sh.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=sh;g.fillRect(-R,-R,R*2,R*2);g.restore()}
+  g.restore()}
+function playSeal(tier,k){const cv2=$('sealC'),g=cv2.getContext('2d'),S=cv2.width;if(RM.matches){drawSeal(g,S,tier,k,1);return}
+  const t0=performance.now();let thud=false;(function f(){const p=Math.min(1,(performance.now()-t0)/1400);if(!thud&&p>=.58){thud=true;buzz(25)}drawSeal(g,S,tier,k,p);if(p<1&&!$('over').hidden)requestAnimationFrame(f)})()}
+function openJournal(){hide('menu');const seals=save.seals||{};$('sealGrid').innerHTML=LEVELS.map((L,i)=>`<figure><canvas width="120" height="120" data-i="${i}"></canvas><figcaption>${i+1} · ${L.name}</figcaption></figure>`).join('');
+  $('sealGrid').querySelectorAll('canvas').forEach(c=>{const i=+c.dataset.i;drawSeal(c.getContext('2d'),120,seals[i]||'none',i,1)});show('journal')}
+function levelDone(r){const i=app.level,earned=20+(r.misses?0:10)+(r.tools?0:5);save.credits+=earned;const tier=r.misses?'red':r.tools?'silver':'gold';save.seals=save.seals||{};const prev=save.seals[i];const better=!prev||SEAL_TIERS.indexOf(tier)>SEAL_TIERS.indexOf(prev);if(better)save.seals[i]=tier;save.done=Math.max(save.done,i+1);persist();
+  $('ovT').textContent=(i===LEVELS.length-1?'All levels restored · ':'Restored · ')+{red:'Red seal',silver:'Silver seal',gold:'Gold seal'}[tier]+(prev&&better?' (upgraded)':'');
   $('ovP').textContent=i===LEVELS.length-1?'That is the whole prototype. Replay any level from the menu.':`+${earned} Credits. A clean run with no wrong drops and no tools earns the most.`;
   $('ovS').innerHTML=[['Time',fmt(performance.now()-app.start)],['Wrong drops',r.misses||0],['Credits',save.credits]].map(([k,v])=>`<div><b>${v}</b>${k}</div>`).join('');
-  $('ovA').onclick=()=>startLevel(i);$('ovB').textContent=i<LEVELS.length-1?'Next level':'Level list';$('ovB').onclick=()=>{i<LEVELS.length-1?startLevel(i+1):openMenu()};show('over');$('ovB').focus()}
+  $('ovA').onclick=()=>startLevel(i);$('ovB').textContent=i<LEVELS.length-1?'Next level':'Level list';$('ovB').onclick=()=>{i<LEVELS.length-1?startLevel(i+1):openMenu()};show('over');playSeal(tier,i);$('ovB').focus()}
 /* menu and info */
 function openMenu(){hide('over');$('credits').textContent=`${save.credits} Credits`;
   $('levels').innerHTML=LEVELS.map((L,i)=>`<button data-i="${i}" ${i>save.done&&!save.unlockAll?'disabled':''}>${i+1} · ${L.name}${i<save.done?' ✓':''}</button>`).join('');
@@ -498,6 +526,7 @@ const standalone=()=>matchMedia('(display-mode: standalone)').matches||matchMedi
 $('fullBtn').onclick=()=>{const d=document.documentElement;if(document.fullscreenElement){document.exitFullscreen();return}
   if(d.requestFullscreen&&document.fullscreenEnabled){d.requestFullscreen().then(()=>hide('menu')).catch(()=>homeTip())}else homeTip()};
 function homeTip(){hide('menu');$('infoT').textContent='Play full screen';$('infoP').textContent=/iPhone|iPad|iPod/.test(navigator.userAgent)?'iPhone: tap Share, then Add to Home Screen. Open the game from its new icon and it fills the whole screen.':'Open your browser menu and choose Add to Home screen or Install app. Open the game from its new icon and it fills the whole screen.';$('infoX').hidden=true;$('infoL').innerHTML='';$('infoP').className='';show('info')}
+$('sealsBtn').onclick=openJournal;$('jClose').onclick=()=>hide('journal');
 $('reset').onclick=()=>{save={done:0,credits:0,seen:false};persist();hide('menu');playStory()};
 $('infoBtn').onclick=levelCard;
 $('infoClose').onclick=()=>hide('info');
