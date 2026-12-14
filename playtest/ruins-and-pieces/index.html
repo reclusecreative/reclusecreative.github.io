@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Ruins &amp; Pieces">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<title>Ruins & Pieces mobile prototype 0.7</title>
+<title>Ruins & Pieces mobile prototype 0.8</title>
 <meta name="claude:search" content="A phone-first prototype of a mosaic restoration puzzle game. A short skippable story opens it, then eight levels teach rebuilding a broken tile, turning pieces, placing tiles against a worn reference, repairing cracked tiles and laying shards straight into a mosaic. A press-and-hold ring of restoration tools, Credits per level and a menu with a level list and story replay. Dark lab table with a lapis and gold mosaic.">
 <style>
 :root{--bg:#1b1510;--panel:#271f17;--ink:#f4ead8;--muted:#cdbda4;--accent:#e9b44c;--accent-ink:#1b1510;--line:#4a3b2c}
@@ -71,7 +71,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
     <h2 id="ovT"></h2><p id="ovP"></p><div class="stats" id="ovS"></div>
     <div class="row"><button id="ovA">Play again</button><button id="ovB" class="primary"></button></div></div></div>
   <div id="menu" class="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="menuT">
-    <h2 id="menuT">Ruins &amp; Pieces</h2><p>Prototype 0.7 · <span id="credits"></span></p>
+    <h2 id="menuT">Ruins &amp; Pieces</h2><p>Prototype 0.8 · <span id="credits"></span></p>
     <div class="row"><button id="restart">Restart level</button><button id="replayStory">Replay story</button></div>
     <div id="levels"></div>
     <div class="row"><button id="fullBtn">Full screen</button><button id="unlockAll">Unlock all levels</button></div>
@@ -84,7 +84,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 <script>
 
 {
-const VERSION = '0.7';
+const VERSION = '0.8';
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* ---------- seeded randomness (E13) ---------- */
@@ -255,7 +255,7 @@ class Section{
     this.ref=makeRef(ART.full,st.wear,this.seed);this.misses=0;this.repairs=0;this.turns=0;this.refOpen=false;this.done=false}
   layout(w,h){this.w=w;this.h=h;const pad=12,cell=Math.max(50,Math.min(74,Math.floor((w-2*pad)/6)));this.cell=cell;
     const cols=Math.max(4,Math.floor((w-2*pad)/cell));this.cols=cols;this.trayH=Math.ceil(12/cols)*cell;this.trayY=h-pad-this.trayH;
-    this.refH=Math.round(Math.max(76,Math.min(128,h*.15)));this.refW=Math.round(this.refH*.75);
+    this.refH=Math.round(Math.max(112,Math.min(128,h*.15)));this.refW=Math.round(this.refH*.75);
     const top=pad+this.refH+10,avail=this.trayY-12-top;this.S=Math.floor(Math.min((w-2*pad)/3,avail/4));
     this.bx=Math.round((w-3*this.S)/2);this.by=Math.round(top+(avail-4*this.S)/2);this.tx=Math.round((w-cols*cell)/2);this.place(true)}
   place(snap){let k=0;for(const i of this.order){const t=this.tiles[i];
@@ -275,11 +275,9 @@ class Section{
   draw(ctx){const{w,h,S,bx,by}=this;bgTable(ctx,w,h);
     // reference
     ctx.fillStyle='#000';ctx.fillRect(10,10,this.refW+4,this.refH+4);ctx.drawImage(this.ref,12,12,this.refW,this.refH);
-    ctx.fillStyle='#f4ead8';ctx.font='600 16px system-ui,sans-serif';ctx.fillText('Reference',this.refW+26,30);
-    ctx.fillStyle='#cdbda4';ctx.font='14px system-ui,sans-serif';ctx.fillText('Tap to enlarge',this.refW+26,50);
-    const placed=this.tiles.filter(t=>t.placed).length,cracked=this.tiles.filter(t=>t.broken).length;
-    ctx.fillStyle='#f4ead8';ctx.font='600 15px system-ui,sans-serif';ctx.fillText(`Placed ${placed} / 12`,this.refW+26,78);
-    if(cracked){ctx.fillStyle='#e9b44c';ctx.fillText(`${cracked} cracked to repair`,this.refW+26,100)}
+        const placed=this.tiles.filter(t=>t.placed).length,cracked=this.tiles.filter(t=>t.broken).length;
+    ctx.fillStyle='#f4ead8';ctx.font='600 15px system-ui,sans-serif';ctx.fillText(`Placed ${placed} / 12`,this.refW+26,80);ctx.fillStyle='#cdbda4';ctx.font='14px system-ui,sans-serif';ctx.fillText('Tap the reference to enlarge',this.refW+26,101);
+    if(cracked){ctx.fillStyle='#e9b44c';ctx.fillText(`${cracked} cracked to repair`,this.refW+26,121)}
     // board
     ctx.fillStyle='#120d09';ctx.fillRect(bx-6,by-6,3*S+12,4*S+12);
     for(let i=0;i<12;i++){const x=bx+(i%3)*S,y=by+Math.floor(i/3)*S;ctx.fillStyle='#1d1610';ctx.fillRect(x+2,y+2,S-4,S-4)}
@@ -326,7 +324,7 @@ class Shards{
   unplaced(){return this.order.filter(p=>!p.placed)}
   layout(w,h){this.w=w;this.h=h;const pad=12,arrow=48,cell=Math.max(52,Math.min(76,Math.floor((w-2*pad-2*arrow)/5)));this.cell=cell;
     this.cols=Math.max(3,Math.floor((w-2*pad-2*arrow)/cell));this.trayH=2*cell;this.trayY=h-pad-this.trayH;this.per=this.cols*2;
-    this.refH=Math.round(Math.max(76,Math.min(128,h*.15)));this.refW=Math.round(this.refH*.75);
+    this.refH=Math.round(Math.max(112,Math.min(128,h*.15)));this.refW=Math.round(this.refH*.75);
     const top=pad+this.refH+10,avail=this.trayY-12-top;this.S=Math.floor(Math.min((w-2*pad)/3,avail/4));
     this.bx=Math.round((w-3*this.S)/2);this.by=Math.round(top+(avail-4*this.S)/2);this.tx=Math.round((w-this.cols*cell)/2);this.place(true)}
   home(p){const c=p.tile%3,rw=Math.floor(p.tile/3);return[this.bx+(c+p.f.centroid[0])*this.S,this.by+(rw+p.f.centroid[1])*this.S]}
@@ -362,10 +360,8 @@ class Shards{
     ctx.fillStyle='#f4ead8';ctx.font='13px system-ui,sans-serif';ctx.fillText('Tap a tool, or tap away to close',R.x,Math.min(this.h-8,R.y+136));ctx.textAlign='left'}
   draw(ctx){const{w,h,S,bx,by}=this;bgTable(ctx,w,h);
     ctx.fillStyle='#000';ctx.fillRect(10,10,this.refW+4,this.refH+4);ctx.drawImage(this.ref,12,12,this.refW,this.refH);
-    ctx.fillStyle='#f4ead8';ctx.font='600 16px system-ui,sans-serif';ctx.fillText('Reference',this.refW+26,30);
-    ctx.fillStyle='#cdbda4';ctx.font='14px system-ui,sans-serif';ctx.fillText('Tap to enlarge',this.refW+26,50);
-    const n=this.pieces.filter(p=>p.placed).length;ctx.fillStyle='#f4ead8';ctx.font='600 15px system-ui,sans-serif';ctx.fillText(`Placed ${n} / ${this.pieces.length}`,this.refW+26,78);
-    ctx.fillStyle='#cdbda4';ctx.font='14px system-ui,sans-serif';ctx.fillText('Hold the table for tools',this.refW+26,100);
+        const n=this.pieces.filter(p=>p.placed).length;ctx.fillStyle='#f4ead8';ctx.font='600 15px system-ui,sans-serif';ctx.fillText(`Placed ${n} / ${this.pieces.length}`,this.refW+26,80);ctx.fillStyle='#cdbda4';ctx.font='14px system-ui,sans-serif';ctx.fillText('Tap the reference to enlarge',this.refW+26,101);
+    ctx.fillStyle='#cdbda4';ctx.font='14px system-ui,sans-serif';ctx.fillText('Hold the table for tools',this.refW+26,121);
     ctx.fillStyle='#120d09';ctx.fillRect(bx-6,by-6,3*S+12,4*S+12);ctx.fillStyle='#1d1610';ctx.fillRect(bx,by,3*S,4*S);
     if(this.st.lines){ctx.strokeStyle='rgba(244,234,216,.16)';ctx.lineWidth=1.5;ctx.beginPath();for(let i=1;i<3;i++){ctx.moveTo(bx+i*S,by);ctx.lineTo(bx+i*S,by+4*S)}for(let i=1;i<4;i++){ctx.moveTo(bx,by+i*S);ctx.lineTo(bx+3*S,by+i*S)}ctx.stroke()}
     ctx.strokeStyle='#e9b44c55';ctx.lineWidth=2;ctx.strokeRect(bx-1,by-1,3*S+2,4*S+2);
