@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Ruins &amp; Pieces">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<title>Ruins & Pieces mobile prototype 0.11</title>
+<title>Ruins & Pieces mobile prototype 0.12</title>
 <meta name="claude:search" content="A phone-first prototype of a mosaic restoration puzzle game. A short skippable story opens it, then eight levels teach rebuilding a broken tile, turning pieces, placing tiles against a worn reference, repairing cracked tiles and laying shards straight into a mosaic. A press-and-hold ring of restoration tools, Credits per level and a menu with a level list and story replay. Light marble table with a lapis and gold mosaic.">
 <style>
 :root{--bg:#ece6da;--panel:#f7f2e9;--ink:#2a2118;--muted:#5c4c3a;--accent:#e9b44c;--bronze:#7a4f0e;--accent-ink:#2a2118;--line:#b3a58c}
@@ -73,7 +73,7 @@ body.dark{background:#1b1510}
     <h2 id="ovT"></h2><p id="ovP"></p><div class="stats" id="ovS"></div>
     <div class="row"><button id="ovA">Play again</button><button id="ovB" class="primary"></button></div></div></div>
   <div id="menu" class="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="menuT">
-    <h2 id="menuT">Ruins &amp; Pieces</h2><p>Prototype 0.11 · <span id="credits"></span></p>
+    <h2 id="menuT">Ruins &amp; Pieces</h2><p>Prototype 0.12 · <span id="credits"></span></p>
     <div class="row"><button id="restart">Restart level</button><button id="replayStory">Replay story</button></div>
     <div id="levels"></div>
     <div class="row"><button id="fullBtn">Full screen</button><button id="unlockAll">Unlock all levels</button></div>
@@ -86,7 +86,7 @@ body.dark{background:#1b1510}
 <script>
 
 {
-const VERSION = '0.11';
+const VERSION = '0.12';
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* ---------- seeded randomness (E13) ---------- */
@@ -330,21 +330,21 @@ class Shards{
       for(const q of this.pieces)if(q.slot===k&&q.sd.some(([s2,lo2,hi2])=>s2===opp[s]&&Math.min(hi,hi2)-Math.max(lo,lo2)>.01)&&!p.nb.includes(q))p.nb.push(q)}
     this.order=shuffle(this.pieces,r);this.page=0;this.ring=null;this.hold=null;this.charges={notes:3,loupe:3,light:3,sort:3};this.peek=0;this.lightUntil=0;this.loupe=null;this.ref=makeRef(ART.full,st.wear,this.seed);this.misses=0;this.turns=0;this.refOpen=false;this.done=false}
   unplaced(){return this.order.filter(p=>!p.placed)}
-  layout(w,h){this.w=w;this.h=h;const pad=12,arrow=48,cell=Math.max(52,Math.min(76,Math.floor((w-2*pad-2*arrow)/5)));this.cell=cell;
-    this.cols=Math.max(3,Math.floor((w-2*pad-2*arrow)/cell));this.trayH=2*cell;this.trayY=h-pad-this.trayH;this.per=this.cols*2;
+  layout(w,h){this.w=w;this.h=h;const pad=12,arrow=36,cols=w<520?4:Math.floor((w-2*pad-2*arrow)/96),cell=Math.min(110,Math.floor((w-2*pad-2*arrow)/cols));this.cell=cell;
+    this.cols=cols;this.trayH=2*cell;this.trayY=h-pad-this.trayH;this.per=this.cols*2;
     this.refH=Math.round(Math.max(112,Math.min(128,h*.15)));this.refW=Math.round(this.refH*.75);
     this.refW=Math.round(this.refH*.75*(this.C/3)/(this.RW/4));
     const top=this.st.ref?pad+this.refH+10:pad+112,avail=this.trayY-12-top;this.S=Math.floor(Math.min((w-2*pad)/this.C,avail/this.RW,230));
     this.bx=Math.round((w-this.C*this.S)/2);this.by=Math.round(top+(avail-this.RW*this.S)/2);this.tx=Math.round((w-this.cols*cell)/2);this.place(true)}
   home(p){return[this.bx+(p.lc+p.f.centroid[0])*this.S,this.by+(p.lr+p.f.centroid[1])*this.S]}
   drawRef(ctx,x,y,w,h){const st=this.st;ctx.drawImage(this.ref,(st.c0||0)*100,(st.r0||0)*100,this.C*100,this.RW*100,x,y,w,h)}
-  traySize(p){let m=0;for(const q of p.f.poly)m=Math.max(m,Math.abs(q[0]-p.f.centroid[0]),Math.abs(q[1]-p.f.centroid[1]));return(this.cell-10)/(2*m)}
+  traySize(p){let m=0;for(const q of p.f.poly)m=Math.max(m,Math.abs(q[0]-p.f.centroid[0]),Math.abs(q[1]-p.f.centroid[1]));return Math.min(this.S||999,(this.cell-4)/(2*m))}
   place(snap){const u=this.unplaced();this.pages=Math.max(1,Math.ceil(u.length/this.per));this.page=Math.min(this.page,this.pages-1);
     for(const p of this.pieces){if(p.placed){[p.x,p.y]=this.home(p);p.s=this.S}}
     u.forEach((p,i)=>{const pg=Math.floor(i/this.per),k=i%this.per;p.x=this.tx+(k%this.cols+.5)*this.cell+(pg-this.page)*this.w;p.y=this.trayY+(Math.floor(k/this.cols)+.5)*this.cell;p.s=Math.min(this.S,this.traySize(p))});
     for(const p of this.pieces)if(snap||p.dx===null){p.dx=p.x;p.dy=p.y;p.ds=p.s}}
   update(dt){const k=RM.matches?1:1-Math.exp(-dt*14);
-    for(const p of this.pieces){if(this.drag&&this.drag.p===p&&this.drag.moved)continue;p.dx+=(p.x-p.dx)*k;p.dy+=(p.y-p.dy)*k;p.ds+=(p.s-p.ds)*k;p.dr+=(p.rot-p.dr)*k;p.shake=Math.max(0,p.shake-dt*2.5);p.glow=Math.max(0,p.glow-dt*1.2)}}
+    for(const p of this.pieces){if(this.drag&&this.drag.p===p&&this.drag.moved)continue;const held=this.drag&&this.drag.p===p&&performance.now()-this.drag.t>140,ts=held?Math.max(p.s,this.S*.9):p.s,ty=held?p.y-Math.max(0,this.S*.9-p.s)*.35:p.y;p.dx+=(p.x-p.dx)*k;p.dy+=(ty-p.dy)*k;p.ds+=(ts-p.ds)*k;p.dr+=(p.rot-p.dr)*k;p.shake=Math.max(0,p.shake-dt*2.5);p.glow=Math.max(0,p.glow-dt*1.2)}}
   drawPiece(ctx,p,lift){const sh=RM.matches?0:Math.sin(performance.now()/22)*7*p.shake;ctx.save();ctx.translate(p.dx+sh,p.dy);ctx.rotate(p.dr*Math.PI/180);ctx.scale(p.ds,p.ds);ctx.translate(-p.f.centroid[0],-p.f.centroid[1]);
     const lit=!p.placed&&performance.now()<this.lightUntil&&this.ok(p)?.6+.4*Math.sin(performance.now()/180):0,lp=this.loupe&&this.loupe.p===p&&performance.now()<this.loupe.until?1:0;
     drawFrag(ctx,p.f,ART.tiles[p.tile],p.ds,lift,Math.max(p.glow,lit,lp),p.placed?.3:.5);ctx.restore()}
@@ -377,15 +377,15 @@ class Shards{
     ctx.save();ctx.shadowColor='rgba(60,40,20,.35)';ctx.shadowBlur=10;ctx.shadowOffsetY=3;ctx.fillStyle='#8a7c66';ctx.fillRect(bx-6,by-6,C*S+12,RW*S+12);ctx.restore();ctx.fillStyle='#b5a891';ctx.fillRect(bx,by,C*S,RW*S);ctx.fillStyle='rgba(60,40,20,.18)';ctx.fillRect(bx,by,C*S,4);ctx.fillRect(bx,by,4,RW*S);
     if(this.st.lines){ctx.strokeStyle='rgba(70,55,35,.28)';ctx.lineWidth=1.5;ctx.beginPath();for(let i=1;i<C;i++){ctx.moveTo(bx+i*S,by);ctx.lineTo(bx+i*S,by+RW*S)}for(let i=1;i<RW;i++){ctx.moveTo(bx,by+i*S);ctx.lineTo(bx+C*S,by+i*S)}ctx.stroke()}
     ctx.strokeStyle='#7a4f0e66';ctx.lineWidth=2;ctx.strokeRect(bx-1,by-1,C*S+2,RW*S+2);
-    ctx.fillStyle='#d3c8b4';rrect(ctx,this.tx-54,this.trayY-6,this.cols*this.cell+108,this.trayH+12,14);ctx.fill();
+    ctx.fillStyle='#d3c8b4';rrect(ctx,this.tx-40,this.trayY-6,this.cols*this.cell+80,this.trayH+12,14);ctx.fill();
     const dp=this.drag&&this.drag.moved?this.drag.p:null;
     for(const p of this.pieces)if(p.placed&&p!==dp)this.drawPiece(ctx,p,false);
     ctx.save();ctx.beginPath();ctx.rect(this.tx-4,this.trayY-6,this.cols*this.cell+8,this.trayH+12);ctx.clip();
-    for(const p of this.pieces)if(!p.placed&&p!==dp)this.drawPiece(ctx,p,false);ctx.restore();
+    const hp=this.drag&&!this.drag.moved?this.drag.p:null;for(const p of this.pieces)if(!p.placed&&p!==dp&&p!==hp)this.drawPiece(ctx,p,false);ctx.restore();if(hp)this.drawPiece(ctx,hp,true);
     // pager arrows
-    const ay=this.trayY+this.trayH/2;[[this.tx-28,-1],[this.tx+this.cols*this.cell+28,1]].forEach(([x,d])=>{const on=d<0?this.page>0:this.page<this.pages-1;
+    const ay=this.trayY+this.trayH/2;[[this.tx-18,-1],[this.tx+this.cols*this.cell+18,1]].forEach(([x,d])=>{const on=d<0?this.page>0:this.page<this.pages-1;
       ctx.fillStyle=on?'#7a4f0e':'#c2b59d';ctx.beginPath();ctx.moveTo(x-d*8,ay-14);ctx.lineTo(x+d*8,ay);ctx.lineTo(x-d*8,ay+14);ctx.closePath();ctx.fill()});
-    ctx.fillStyle='#5c4c3a';ctx.font='13px system-ui,sans-serif';ctx.textAlign='center';ctx.fillText(`${this.page+1} / ${this.pages}`,this.tx-28,this.trayY+this.trayH-4);ctx.textAlign='left';
+    ctx.fillStyle='#5c4c3a';ctx.font='13px system-ui,sans-serif';ctx.textAlign='center';ctx.fillText(`${this.page+1} / ${this.pages}`,this.tx-18,this.trayY+this.trayH-4);ctx.textAlign='left';
     if(dp)this.drawPiece(ctx,dp,true);
     const now=performance.now();if(this.loupe&&now<this.loupe.until){const p=this.loupe.p,[hx,hy]=this.home(p);ctx.save();ctx.translate(hx,hy);ctx.scale(this.S,this.S);ctx.translate(-p.f.centroid[0],-p.f.centroid[1]);tracePoly(ctx,p.f.poly);ctx.setLineDash([6/this.S,4/this.S]);ctx.lineWidth=3/this.S;ctx.strokeStyle=`rgba(233,180,76,${.6+.4*Math.sin(now/150)})`;ctx.stroke();ctx.restore()}
     if(this.ring)this.drawRing(ctx);
@@ -397,7 +397,7 @@ class Shards{
     if(this.st.ref&&x<this.refW+20&&y<this.refH+20){this.refOpen=true;return}
     if(y>this.trayY-6&&y<this.trayY+this.trayH+6){if(x<this.tx-4){if(this.page>0){this.page--;this.place(false)}return}if(x>this.tx+this.cols*this.cell+4){if(this.page<this.pages-1){this.page++;this.place(false)}return}}
     const p=this.unplaced().find(p=>Math.abs(x-p.x)<this.cell/2&&Math.abs(y-p.y)<this.cell/2);
-    if(!p){if(!this.st.tools)return;this.hold={x,y,t:setTimeout(()=>{this.hold=null;this.openRing(x,y,true)},450)};return}this.drag={p,sx:x,sy:y,moved:false}}
+    if(!p){if(!this.st.tools)return;this.hold={x,y,t:setTimeout(()=>{this.hold=null;this.openRing(x,y,true)},450)};return}this.drag={p,sx:x,sy:y,moved:false,t:performance.now()}}
   move(x,y){if(this.hold&&Math.hypot(x-this.hold.x,y-this.hold.y)>10){clearTimeout(this.hold.t);this.hold=null}
     if(this.ring&&this.ring.fromHold)this.ring.hover=this.ringHit(x,y)||null;
     const d=this.drag;if(!d)return;if(!d.moved&&Math.hypot(x-d.sx,y-d.sy)>8)d.moved=true;
