@@ -74,7 +74,7 @@ body.dark{background:#1b1510}
     <canvas id="sealC" width="320" height="320" aria-hidden="true"></canvas><h2 id="ovT"></h2><p id="ovP"></p><div class="stats" id="ovS"></div>
     <div class="row"><button id="ovA">Play again</button><button id="ovB" class="primary"></button></div></div></div>
   <div id="menu" class="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="menuT">
-    <h2 id="menuT">Ruins &amp; Pieces</h2><p>Prototype 0.29 · <span id="credits"></span></p>
+    <h2 id="menuT">Ruins &amp; Pieces</h2><p>Prototype 0.30 · <span id="credits"></span></p>
     <div class="row"><button id="restart">Restart level</button><button id="replayStory">Replay story</button></div>
     <div id="levels"></div>
     <div class="row"><button id="sealsBtn">Seals</button><button id="fullBtn">Full screen</button><button id="unlockAll">Unlock all levels</button></div>
@@ -96,7 +96,7 @@ body.dark{background:#1b1510}
 <script>
 
 {
-const VERSION = '0.29';
+const VERSION = '0.30';
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* ---------- seeded randomness (E13) ---------- */
@@ -739,9 +739,9 @@ function playSeal(tier,k,star){const cv2=$('sealC'),g=cv2.getContext('2d'),S=cv2
 function openJournal(){hide('menu');const seals=save.seals||{};$('sealGrid').innerHTML=LEVELS.map((L,i)=>`<figure><canvas width="120" height="120" data-i="${i}"></canvas><figcaption>${i+1} · ${L.name}</figcaption>${L.kind==='sundial'?pathSlots(i):''}</figure>`).join('');
   $('sealGrid').querySelectorAll('canvas').forEach(c=>{const i=+c.dataset.i;drawSeal(c.getContext('2d'),120,seals[i]||'none',i,1,((save.paths||{})[i]||{}).star)});show('journal')}
 function pathSlots(i){const f=(save.paths||{})[i]||{},one=(on,t)=>`<span class="pslot${on?' on':''}">${on?t:'?'}</span>`;return`<div class="pslots">${one(f.true,'☀ True reading')}${one(f.rival,'✒ Rival’s trail')}</div>${f.true&&f.rival?'':(f.true||f.rival)?'<div class="pmore">There’s more to find here.</div>':''}`}
-function levelDone(r){const i=app.level;const tier=r.tier||(!r.tools?'gold':r.tools<=2?'silver':'bronze');save.seals=save.seals||{};const prev=save.seals[i];const VAL={gold:35,silver:25,bronze:20,red:20};save.paid=save.paid||{};const paid=save.paid[i]!=null?save.paid[i]:(prev?VAL[prev]:0),earned=Math.max(0,VAL[tier]-paid);save.paid[i]=Math.max(paid,VAL[tier]);save.credits+=earned;const better=!prev||SEAL_TIERS.indexOf(tier)>SEAL_TIERS.indexOf(prev);if(better)save.seals[i]=tier;if(tier==='gold'&&prev!=='gold')save.research=research()+1;let newPath=false;if(r.path){save.paths=save.paths||{};const pp=save.paths[i]=save.paths[i]||{};newPath=!pp[r.path];pp[r.path]=true}if(r.path==='true'&&tier==='gold')save.paths[i].star=true;const star=r.path?!!save.paths[i].star:false;save.done=Math.max(save.done,i+1);persist();
+function levelDone(r){const i=app.level;const tier=r.tier||(!r.tools?'gold':r.tools<=2?'silver':'bronze');save.seals=save.seals||{};const prev=save.seals[i];const VAL={gold:35,silver:25,bronze:20,red:20};save.paid=save.paid||{};const first=save.paid[i]==null&&!prev,earned=first?VAL[tier]:0;if(first)save.paid[i]=VAL[tier];save.credits+=earned;const better=!prev||SEAL_TIERS.indexOf(tier)>SEAL_TIERS.indexOf(prev);if(better)save.seals[i]=tier;if(tier==='gold'&&!prev)save.research=research()+1;let newPath=false;if(r.path){save.paths=save.paths||{};const pp=save.paths[i]=save.paths[i]||{};newPath=!pp[r.path];pp[r.path]=true}if(r.path==='true'&&tier==='gold')save.paths[i].star=true;const star=r.path?!!save.paths[i].star:false;save.done=Math.max(save.done,i+1);persist();
   $('ovT').textContent=r.path?`Safe opened · `+{bronze:'Bronze seal',red:'Bronze seal',silver:'Silver seal',gold:'Gold seal'}[tier]:(i===LEVELS.length-1?'All levels restored · ':'Restored · ')+{bronze:'Bronze seal',red:'Bronze seal',silver:'Silver seal',gold:'Gold seal'}[tier]+(prev&&better?' (upgraded)':'');
-  $('ovP').textContent=r.path?(r.path==='true'?(tier==='gold'?'No hints, skips or ads. A star is added to your seal.':tier==='silver'?'Hints used. Solve it with no help for gold and the star.':'Skips or ads used. Replay for a better seal.'):'You found the rival’s trail. There is another reading of this riddle, and it holds something more.')+` ${earned?`+${earned} Credits.`:'Already rewarded. Replays can only improve your seal.'}`:i===LEVELS.length-1?'That is the whole prototype. Replay any level from the menu.':`${earned?`+${earned} Credits. A run with no tools earns the most.`:'Already rewarded. Replays can only improve your seal.'}`;
+  $('ovP').textContent=r.path?(r.path==='true'?(tier==='gold'?'No hints, skips or ads. A star is added to your seal.':tier==='silver'?'Hints used. Solve it with no help for gold and the star.':'Skips or ads used. Replay for a better seal.'):'You found the rival’s trail. There is another reading of this riddle, and it holds something more.')+` ${earned?`+${earned} Credits.`:(better&&prev?'Seal improved. Rewards are earned on the first clear only.':'Rewards are earned on the first clear only. Replays can improve your seal.')}`:i===LEVELS.length-1?'That is the whole prototype. Replay any level from the menu.':`${earned?`+${earned} Credits. A run with no tools earns the most.`:(better&&prev?'Seal improved. Rewards are earned on the first clear only.':'Rewards are earned on the first clear only. Replays can improve your seal.')}`;
   $('ovS').innerHTML=[['Time',fmt(performance.now()-app.start)],[LEVELS[i].kind==='sundial'?'Help used':'Tools used',r.tools||0],['Credits',save.credits],['Research',research()]].map(([k,v])=>`<div><b>${v}</b>${k}</div>`).join('');
   $('ovA').onclick=()=>startLevel(i);$('ovB').textContent=i<LEVELS.length-1?'Next level':'Level list';$('ovB').onclick=()=>{i<LEVELS.length-1?startLevel(i+1):openMenu()};show('over');playSeal(tier,i,star);$('ovB').focus()}
 /* menu and info */
