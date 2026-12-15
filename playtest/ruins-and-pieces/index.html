@@ -38,7 +38,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 .card{box-shadow:0 8px 30px rgba(40,30,20,.3);background:rgba(250,246,238,.97);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:20px;padding:18px;max-width:440px;width:100%;max-height:100%;overflow:auto}
 .card h2{margin:0 0 6px;font-size:1.4em}
 #sealC{position:static;display:block;width:128px;height:128px;margin:0 auto 4px}
-#sealGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:6px 0 16px}#sealGrid figure{margin:0;text-align:center;font-size:.75em;color:var(--muted)}#sealGrid .pslots{display:flex;flex-direction:column;gap:3px;margin-top:4px}#sealGrid .pslot{border:1px dashed #b9ad98;border-radius:6px;padding:2px;opacity:.55}#sealGrid .pslot.on{border:1px solid #b8862e;background:#f6ecd2;opacity:1;color:#2a2118}#sealGrid .pmore{font-style:italic;margin-top:3px}#sealGrid canvas{position:static;width:100%;height:auto;aspect-ratio:1;display:block}
+#sealGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:6px 0 16px}#sealGrid figure{margin:0;text-align:center;font-size:.75em;color:var(--muted)}#subO{display:grid;grid-template-columns:1fr 1fr;gap:8px}#subO button:disabled{opacity:.45;text-decoration:line-through}#subO button.primary:disabled{opacity:1;text-decoration:none}.help button{font-size:.85em}.subs{color:var(--muted);margin:8px 0}#subH{padding-left:18px}#sealGrid .pslots{display:flex;flex-direction:column;gap:3px;margin-top:4px}#sealGrid .pslot{border:1px dashed #b9ad98;border-radius:6px;padding:2px;opacity:.55}#sealGrid .pslot.on{border:1px solid #b8862e;background:#f6ecd2;opacity:1;color:#2a2118}#sealGrid .pmore{font-style:italic;margin-top:3px}#sealGrid canvas{position:static;width:100%;height:auto;aspect-ratio:1;display:block}
 .card p{margin:0 0 14px;color:var(--muted)}
 #infoL{margin:0 0 14px;padding-left:1.2em;color:var(--ink);line-height:1.45}#infoL li{margin:0 0 6px}#infoL:empty{display:none}
 .goal{color:var(--bronze)!important;font-weight:600}
@@ -74,14 +74,18 @@ body.dark{background:#1b1510}
     <canvas id="sealC" width="320" height="320" aria-hidden="true"></canvas><h2 id="ovT"></h2><p id="ovP"></p><div class="stats" id="ovS"></div>
     <div class="row"><button id="ovA">Play again</button><button id="ovB" class="primary"></button></div></div></div>
   <div id="menu" class="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="menuT">
-    <h2 id="menuT">Ruins &amp; Pieces</h2><p>Prototype 0.24 · <span id="credits"></span></p>
+    <h2 id="menuT">Ruins &amp; Pieces</h2><p>Prototype 0.25 · <span id="credits"></span></p>
     <div class="row"><button id="restart">Restart level</button><button id="replayStory">Replay story</button></div>
     <div id="levels"></div>
     <div class="row"><button id="sealsBtn">Seals</button><button id="fullBtn">Full screen</button><button id="unlockAll">Unlock all levels</button></div>
     <div class="row" style="margin-top:8px"><button id="reset">Reset progress</button><button id="menuClose" class="primary">Close</button></div></div></div>
   <div id="journal" class="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="jT">
-    <h2 id="jT">Field journal · Seals</h2><p>Gold: no tools. Silver: 1 or 2 tool uses. Red: more. Replay a level to improve its seal.</p>
+    <h2 id="jT">Field journal · Seals</h2><p>Gold: no tools. Silver: 1 or 2 tool uses. Bronze: more, or skips and ads. Replay a level to improve its seal.</p>
     <div id="sealGrid"></div><div class="row"><button id="jClose" class="primary">Close</button></div></div></div>
+  <div id="sub" class="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="subT">
+    <h2 id="subT"></h2><p id="subQ" class="goal"></p><ul id="subH"></ul><div id="subO" class="row opts"></div><p id="subS" class="subs"></p>
+    <div class="row help"><button id="subHint"></button><button id="subAd"></button><button id="subSkip">Skip</button></div><p id="subC" class="subs" style="font-size:.85em"></p>
+    <div class="row" style="margin-top:8px"><button id="subClose" class="primary">Back to the dial</button></div></div></div>
   <div id="ask" class="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="askT">
     <h2 id="askT">Tessa</h2><p id="askP"></p><div class="row"><button id="askNo"></button><button id="askAlt"></button><button id="askYes" class="primary"></button></div></div></div>
   <div id="info" class="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="infoT">
@@ -92,7 +96,7 @@ body.dark{background:#1b1510}
 <script>
 
 {
-const VERSION = '0.24';
+const VERSION = '0.25';
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* ---------- seeded randomness (E13) ---------- */
@@ -473,14 +477,16 @@ class Shards{
 
 /* ---------- boss: the sundial ---------- */
 class Sundial{
-  constructor(o){Object.assign(this,o);this.hour=7.5;this.year=.25;this.moon=.15;this.slots=[null,null,null];this.cur=0;this.redo=false;this.misses=0;this.tries=3;this.cont=0;this.adCont=0;this.raw={};this.done=false;this.open=0;this.drag=null;
-    this.H=.42;this.MOONMAX=54;this.stuck=0;this.hints=[0,0,0];this.fails=0;this.CLUES=['At the zenith, the sun marks the first.','At the solstice, the second.','As the full moon rises, the shadow calls upon the key.'];this.SLOT=['First','Second','Key'];
-    const mk=(lab,x,y)=>({lab,x,y}),g=Math.asin(Math.tan(Math.atan(this.H/.95))/1)*0;const el=Math.atan(this.H/.95)*180/Math.PI,gg=Math.asin(el/this.MOONMAX)/Math.PI,dir=[-Math.cos(Math.PI*gg),Math.sin(Math.PI*gg)];
-    this.marks=[mk('X',0,.42),mk('Z',0,.196),mk('XI',0,.9),{...mk('II',dir[0]*.95,dir[1]*.95),night:true,tol:.1},mk('IV',-.3,-.4),mk('V',.55,.78),mk('VII',-.5,.78),mk('IX',.86,-.25)]}
+  constructor(o){Object.assign(this,o);this.hour=7.5;this.year=.25;this.moon=.15;this.misses=0;this.tries=3;this.cont=0;this.adCont=0;this.raw={};this.done=false;this.open=0;this.drag=null;
+    this.H=.42;this.solved=[false,false,false];this.subTries=[3,3,3];this.subHints=[0,0,0];this.wrong=[[],[],[]];this.hintsUsed=0;this.skips=0;this.ads=0;this.SUBS=SUNDIAL_SUBS;
+    const mk=(lab,x,y,extra)=>({lab,x,y,...(extra||{})});const at=(h,yr,mn)=>{const s=[this.hour,this.year,this.moon];this.hour=h;this.year=yr;this.moon=mn;const t=this.tip();[this.hour,this.year,this.moon]=s;return t};
+    const safe=at(22,.5,.5),ms=at(22,0,.5),eq=at(22,.25,.5),e20=at(20,.5,.5);
+    this.SAFE='III';this.marks=[mk('X',0,.42),mk('Z',0,.196),mk('XI',0,.9),mk('III',safe[0],safe[1],{night:true,tol:.06}),mk('VI',ms[0],ms[1],{night:true}),mk('VIII',eq[0],eq[1],{night:true}),mk('I',e20[0],e20[1],{night:true}),mk('IV',-.3,-.4),mk('V',.55,.78),mk('VII',.78,.2)]}
   elMax(){return 45+20*Math.cos(2*Math.PI*this.year)}
   illum(){return(1-Math.cos(2*Math.PI*this.moon))/2}
   body(){const h=this.hour;if(h>=6&&h<18){const f=(h-6)/12;return{night:false,f,el:this.elMax()*Math.sin(Math.PI*f),dir:[-Math.cos(Math.PI*f),Math.sin(Math.PI*f)],light:1}}
-    const f=((h-18+24)%24)/12;return{night:true,f,el:this.MOONMAX*Math.sin(Math.PI*f),dir:[-Math.cos(Math.PI*f),Math.sin(Math.PI*f)],light:this.illum()}}
+    const f=((h-18+24)%24)/12;return{night:true,f,el:this.moonMax()*Math.sin(Math.PI*f),dir:[-Math.cos(Math.PI*f),Math.sin(Math.PI*f)],light:this.illum()}}
+  moonMax(){return 40-12*Math.cos(2*Math.PI*this.year)}
   tip(){const b=this.body();if(b.el<=.5||b.light<.12)return null;const L=this.H/Math.tan(b.el*Math.PI/180);return[b.dir[0]*L,b.dir[1]*L,b.light]}
   layout(w,h){this.w=w;this.h=h;this.skyY=100;this.skyH=Math.max(60,Math.min(90,h*.12));this.pH=126;this.pY=h-this.pH-8;
     this.RINGS=[{k:'moon',a:1.07,b:1.27},{k:'year',a:1.27,b:1.47},{k:'hour',a:1.47,b:1.69}];this.ROUT=1.69;this.TILT=.7;
@@ -505,7 +511,7 @@ class Sundial{
     const tm=Math.round(this.hour*60)%1440,hh=Math.floor(tm/60),mm=tm%60;ctx.fillStyle='#4a3a28';ctx.font='600 13px system-ui,sans-serif';ctx.textAlign='center';
     ctx.fillText(`${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')} · ${this.seasonName()} · ${this.moonName()}`,cx,y2+30);ctx.restore()}
   G(x,y){return[this.cx-x*this.rx,this.cy+y*this.ry]}
-  update(dt){if(this.done){this.open=Math.min(1,this.open+dt*.8);return}if(!$('info').hidden||!$('ask').hidden||app.cut)return;this.stuck+=dt;if(this.stuck>90&&!this.offered){this.offered=true;offerNotes(this)}}
+  update(dt){if(this.done){this.open=Math.min(1,this.open+dt*.8)}}
   near(){const t=this.tip();if(!t||t[2]<.9)return null;const nt=this.body().night;return this.marks.find(m=>(!m.night||nt)&&Math.hypot(m.x-t[0],m.y-t[1])<(m.tol||.055))||null}
   seasonName(){const a=((this.year%1)+1)%1,d=k=>Math.min(Math.abs(a-k),1-Math.abs(a-k));return d(0)<.04?'Midsummer':d(.5)<.04?'Midwinter':d(.25)<.04||d(.75)<.04?'Equinox':a<.5?'Late summer, autumn':'Late winter, spring'}
   moonName(){const m=((this.moon%1)+1)%1,i=this.illum();return i>.97?'Full moon':i<.03?'New moon':Math.abs(i-.5)<.06?(m<.5?'First quarter':'Last quarter'):m<.5?(i<.5?'Waxing crescent':'Waxing gibbous'):(i<.5?'Waning crescent':'Waning gibbous')}
@@ -546,26 +552,25 @@ class Sundial{
     this.drawPanel(ctx);
     if(this.done){ctx.fillStyle=`rgba(20,14,9,${.5*this.open})`;ctx.fillRect(0,0,w,h);ctx.fillStyle='#f2c14e';ctx.font='600 22px system-ui,sans-serif';ctx.globalAlpha=this.open;ctx.fillText('The hatch grinds open…',w/2,h*.45);ctx.globalAlpha=1}
     ctx.textAlign='left'}
-  hintText(){return[["Zenith means the sun at its very highest.","Set the Hour dial to 12:00 and leave Season on an equinox.","The first carving is X."],
-    ["The villa restored the harvest floor. Which solstice brings the harvest sun?","Set Season to Midsummer, then the Hour to noon.","The second carving is Z."],
-    ["Only a full moon casts a shadow dark enough to read.","A full moon rises in the east as the sun sets. Set Moon to Full, then ease the Hour just past 18:00.","The key is II."]][this.cur]}
-  usedHints(){return this.hints.reduce((a,b)=>a+b,0)}
-  full(){return this.slots.every(Boolean)&&!this.redo}
+  drawIcon(ctx,src,x,y){ctx.save();ctx.strokeStyle='#5c3a06';ctx.lineWidth=1.5;ctx.fillStyle='#e9dfc8';
+    if(src==='tablet'){rrect(ctx,x-8,y-10,16,20,3);ctx.fill();ctx.stroke();for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(x-4,y-4+i*5);ctx.lineTo(x+4,y-4+i*5);ctx.stroke()}}
+    if(src==='journal'){ctx.fillStyle='#8a4b2a';rrect(ctx,x-9,y-10,18,20,2);ctx.fill();ctx.stroke();ctx.strokeStyle='#f2d9a0';ctx.beginPath();ctx.moveTo(x-5,y-10);ctx.lineTo(x-5,y+10);ctx.stroke()}
+    if(src==='pedestal'){ctx.fillRect(x-5,y-8,10,16);ctx.strokeRect(x-5,y-8,10,16);ctx.fillRect(x-9,y-11,18,4);ctx.strokeRect(x-9,y-11,18,4);ctx.fillRect(x-9,y+8,18,4);ctx.strokeRect(x-9,y+8,18,4)}
+    ctx.restore()}
+  lit(){return this.near()}
   drawPanel(ctx){const w=this.w,y0=this.pY,H=this.pH;ctx.save();
     rrect(ctx,10,y0,w-20,H,14);const pg=ctx.createLinearGradient(0,y0,0,y0+H);pg.addColorStop(0,'#f7f0de');pg.addColorStop(1,'#e6dac0');ctx.fillStyle=pg;ctx.shadowColor='rgba(60,40,20,.25)';ctx.shadowBlur=8;ctx.shadowOffsetY=2;ctx.fill();ctx.shadowColor='transparent';ctx.strokeStyle='#b8862e';ctx.lineWidth=2;ctx.stroke();
-    ctx.textAlign='left';ctx.fillStyle='#7a4f0e';ctx.font='700 12px system-ui,sans-serif';ctx.fillText(`CLUE ${this.cur+1} OF 3 · THE ${this.SLOT[this.cur].toUpperCase()}`,24,y0+20);ctx.textAlign='right';ctx.fillText('TRIES',w-24-3*14-4,y0+20);for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(w-24-i*14-5,y0+16,5,0,7);ctx.fillStyle=i<this.tries?'#b8862e':'rgba(90,70,45,.2)';ctx.fill()}ctx.fillStyle='#2a2118';ctx.textAlign='left';
-    ctx.fillStyle='#2a2118';ctx.font='italic 600 15px Georgia,serif';const words=('“'+this.CLUES[this.cur]+'”').split(' ');let line='',ly=y0+40;const mw=w-48;
-    for(const wd of words){const t=line?line+' '+wd:wd;if(ctx.measureText(t).width>mw&&line){ctx.fillText(line,24,ly);ly+=18;line=wd}else line=t}ctx.fillText(line,24,ly);
-    const sw=Math.min(62,(w-48-104-24)/3),sh=50,sy=y0+H-sh-10;this.slotBtns=[];ctx.textAlign='center';
-    for(let i=0;i<3;i++){const x=22+i*(sw+8),on=i===this.cur;const bg=ctx.createLinearGradient(x,0,x+sw,0);bg.addColorStop(0,'#8a5d12');bg.addColorStop(.5,'#e7c169');bg.addColorStop(1,'#8a5d12');
-      rrect(ctx,x,sy,sw,sh,9);ctx.fillStyle=bg;ctx.fill();if(on){ctx.strokeStyle='#7a1f12';ctx.lineWidth=3;ctx.stroke()}
-      rrect(ctx,x+5,sy+16,sw-10,sh-21,5);ctx.fillStyle='#fbf6ea';ctx.fill();ctx.fillStyle='#3a2405';ctx.font='700 10px system-ui,sans-serif';ctx.fillText(this.SLOT[i].toUpperCase(),x+sw/2,sy+12);
-      ctx.fillStyle=this.slots[i]?'#2a2118':'rgba(60,45,30,.4)';ctx.font='600 18px Georgia,serif';ctx.fillText(this.slots[i]||'?',x+sw/2,sy+sh-11);this.slotBtns.push([x,sy,sw,sh,i])}
-    const bw=Math.max(96,w-20-12-(22+3*(sw+8))),bx=w-22-bw+0,lit=this.near(),lock=this.full(),en=lock||!!lit;
-    rrect(ctx,bx,sy,bw,sh,12);ctx.fillStyle=en?'#e9b44c':'#e3d8c2';ctx.fill();ctx.strokeStyle=en?'#a8740f':'#c9bca3';ctx.lineWidth=1.5;ctx.stroke();
-    ctx.fillStyle=en?'#2a2118':'#6e604e';ctx.font='600 15px system-ui,sans-serif';ctx.fillText(this.done?'Open!':lock?'Try lock':lit?`Record ${lit.lab}`:'Record',bx+bw/2,sy+sh/2+5);this.tryBtn=[bx,sy,bw,sh];ctx.restore()}
-  record(){const m=this.near();if(!m){toast('Turn the dials until the shadow lights a carving.');buzz(15);if(++this.fails===3&&!this.offered){this.offered=true;setTimeout(()=>offerNotes(this),900)}return}
-    this.slots[this.cur]=m.lab;this.redo=false;this.stuck=0;this.fails=0;this.offered=false;buzz([10,30,10]);toast(`Recorded ${m.lab} as the ${this.SLOT[this.cur].toLowerCase()}.`);const nx=this.slots.findIndex(v=>!v);if(nx>=0)this.cur=nx}
+    ctx.textAlign='left';ctx.fillStyle='#7a4f0e';ctx.font='700 12px system-ui,sans-serif';ctx.fillText('THE SAFE · THREE SETTINGS',24,y0+20);
+    ctx.textAlign='right';ctx.fillText('TRIES',w-24-3*14-4,y0+20);for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(w-24-i*14-5,y0+16,5,0,7);ctx.fillStyle=i<this.tries?'#b8862e':'rgba(90,70,45,.2)';ctx.fill()}
+    const lit=this.lit(),all=this.solved.every(Boolean);ctx.textAlign='left';ctx.fillStyle='#2a2118';ctx.font='italic 600 14px Georgia,serif';
+    ctx.fillText(lit?`The shadow lights ${lit.lab}.`:all?'Set the rings to match, then open the safe.':'Tap a card to work its puzzle.',24,y0+40);
+    const bw=96,sw=(w-48-bw-8-16)/3,sh=60,sy=y0+H-sh-10;this.slotBtns=[];
+    for(let i=0;i<3;i++){const x=24+i*(sw+8),S=this.SUBS[i],ok=this.solved[i];rrect(ctx,x,sy,sw,sh,9);ctx.fillStyle=ok?'#fbf3dc':'#f3ead6';ctx.fill();ctx.strokeStyle=ok?'#b8862e':'#c9bca3';ctx.lineWidth=ok?2:1.25;ctx.stroke();
+      this.drawIcon(ctx,S.src,x+16,sy+20);ctx.fillStyle='#7a4f0e';ctx.font='700 10px system-ui,sans-serif';ctx.textAlign='left';ctx.fillText(S.ring.toUpperCase(),x+30,sy+18);
+      ctx.fillStyle=ok?'#2a2118':'rgba(60,45,30,.45)';ctx.font=`600 ${sw<90?12:14}px Georgia,serif`;ctx.textAlign='center';ctx.fillText(ok?S.show:'?',x+sw/2,sy+46);this.slotBtns.push([x,sy,sw,sh,i])}
+    const bx=w-24-bw;rrect(ctx,bx,sy,bw,sh,12);ctx.fillStyle=lit?'#e9b44c':'#e3d8c2';ctx.fill();ctx.strokeStyle=lit?'#a8740f':'#c9bca3';ctx.lineWidth=1.5;ctx.stroke();
+    ctx.fillStyle=lit?'#2a2118':'#6e604e';ctx.font='600 15px system-ui,sans-serif';ctx.textAlign='center';ctx.fillText(this.done?'Open!':'Open safe',bx+bw/2,sy+sh/2+5);this.tryBtn=[bx,sy,bw,sh];ctx.restore()}
+  tier(){return this.skips||this.ads||this.cont?'bronze':this.hintsUsed?'silver':'gold'}
   inR(r,x,y){return x>=r[0]&&x<=r[0]+r[2]&&y>=r[1]&&y<=r[1]+r[3]}
   turn(x,y){const a=this.ang(x,y);let da=a-this.a0;da=(da+3*Math.PI)%(2*Math.PI)-Math.PI;this.a0=a;const k=this.drag;
     let v=((this.raw[k]-da/6.283)%1+1)%1;this.raw[k]=v;if(k==='hour')this.hour=v*24;if(k==='year')this.year=v;if(k==='moon')this.moon=v;const d={k};
@@ -573,19 +578,19 @@ class Sundial{
     if(d.k==='year')this.year=snap(this.year,[0,.25,.5,.75,1],.015);if(d.k==='moon')this.moon=snap(this.moon,[.5,0,1],.015)}
   down(x,y){if(this.done)return;
     const r=Math.hypot((x-this.cx)/this.rx,(y-this.cy)/this.ry);if(r>.9&&r<1.95){this.drag=r<1.27?'moon':r<1.47?'year':'hour';this.raw[this.drag]=this.rv(this.drag);this.a0=this.ang(x,y);buzz(4);return}
-    for(const r of this.slotBtns||[])if(this.inR(r,x,y)){this.cur=r[4];this.redo=!!this.slots[r[4]];buzz(6);return}
-    if(this.tryBtn&&this.inR(this.tryBtn,x,y)){this.full()?this.tryLock():this.record()}}
+    for(const r of this.slotBtns||[])if(this.inR(r,x,y)){buzz(6);openSub(this,r[4]);return}
+    if(this.tryBtn&&this.inR(this.tryBtn,x,y))this.tryLock()}
   move(x,y){if(this.drag)this.turn(x,y)}
   up(){this.drag=null}
-  tryLock(){const v=this.slots.join('-');
-    const path=v==='X-Z-II'?'true':v==='Z-XI-II'?'rival':null;if(path){this.done=true;buzz([20,40,60]);toast('The hatch unlocks!');const u=this.usedHints()+this.cont,r={tools:u,path};setTimeout(()=>playCut(path==='true'?CUT_TRUE:CUT_RIVAL,()=>levelDone(r)),RM.matches?300:1600);return}
-    this.misses++;this.tries--;buzz(30);this.slots=[null,null,null];this.cur=0;this.redo=false;if(this.tries<=0){setTimeout(()=>outOfTries(this),500);return}toast(`The lock does not turn. ${this.tries} ${this.tries===1?'try':'tries'} left. Your notes are cleared.`);if(this.misses>=2){setTimeout(()=>offerNotes(this),1200)}}
+  tryLock(){const m=this.lit();if(!m){toast('Turn the rings until the shadow lights a carving.');buzz(15);return}
+    if(m.lab===this.SAFE){this.done=true;buzz([20,40,60]);toast('The safe unlocks!');const t=this.tier(),r={tools:t==='gold'?0:t==='silver'?1:3,tier:t,path:'true'};setTimeout(()=>playCut(CUT_TRUE,()=>levelDone(r)),RM.matches?300:1600);return}
+    this.misses++;this.tries--;buzz(30);if(this.tries<=0){setTimeout(()=>outOfTries(this),500);return}toast(`${m.lab} is not the safe's carving. ${this.tries} ${this.tries===1?'try':'tries'} left.`)}
 }
 
 /* ---------- game shell (mobile prototype) ---------- */
 const $=id=>document.getElementById(id),cv=$('c'),ctx=cv.getContext('2d');let DPR=1;
 const ART=makeArt(),PLAIN=makePlain();
-const LEVELS=[{"name": "First fragment", "kind": "shards", "cols": 1, "rows": 1, "c0": 1, "r0": 0, "pieces": "2-2", "rotate": false, "lines": true, "wear": 0, "seed": 31, "goal": "Goal: put the broken tile back in its frame.", "rules": ["Drag each piece from the tray into the frame.", "A piece clicks into place when it is in the right spot."], "how": "Drag both pieces from the tray into the frame.", "demo": "place"}, {"name": "Three pieces", "kind": "shards", "cols": 1, "rows": 1, "c0": 1, "r0": 1, "pieces": "3-3", "rotate": false, "lines": true, "wear": 0, "seed": 32, "goal": "Goal: rebuild a tile from three pieces.", "rules": ["Place a piece anywhere it belongs, in any order.", "Not sure where it goes? Leave it on the table and come back to it."], "how": "Place pieces in any order. Leave unsure pieces on the table."}, {"name": "Two tiles", "kind": "shards", "cols": 2, "rows": 1, "c0": 1, "r0": 2, "pieces": "2-3", "rotate": false, "lines": true, "wear": 0, "seed": 33, "goal": "Goal: rebuild two tiles side by side.", "rules": ["New: two pieces that fit snap together on the table. Move them as one.", "Set the joined pieces into the frame together.", "Drag a piece back to the tray to put it away."], "how": "Join pieces that fit on the table, then set them into the frame.", "demo": "join"}, {"name": "Turned pieces", "kind": "shards", "cols": 2, "rows": 2, "c0": 0, "r0": 0, "pieces": "2-3", "rotate": true, "lines": true, "wear": 0, "seed": 34, "goal": "Goal: rebuild four tiles, with pieces turned.", "rules": ["New: tap a piece to turn it a quarter turn, or twist two fingers.", "Tap a joined group to turn it as a whole.", "A piece only clicks in when it is the right way up."], "how": "Tap a piece to turn it, then drag it into place.", "demo": "turn"}, {"name": "Read the picture", "kind": "shards", "cols": 3, "rows": 2, "c0": 0, "r0": 2, "pieces": "2-3", "rotate": true, "lines": true, "ref": true, "wear": 0, "seed": 35, "goal": "Goal: rebuild six tiles using the reference.", "rules": ["New: the reference picture shows the finished floor. Tap it to see it larger.", "Pieces arrive turned from here on."], "how": "Match pieces to the reference picture. Tap a piece to turn it."}, {"name": "The full floor", "kind": "shards", "pieces": "2-3", "rotate": true, "lines": true, "ref": true, "tools": true, "wear": 1, "seed": 21, "goal": "Goal: rebuild the whole mosaic, all 12 tiles.", "rules": ["All 12 tiles, every piece turned, the reference starting to wear.", "New: hold an empty spot on the table, or tap ✦, for tools. Each has 3 uses.", "Pinch the board to zoom in."], "how": "Join, turn and place. Hold the table, or tap ✦, for tools.", "demo": "tools"}, {"name": "Lost lines", "kind": "shards", "pieces": "2-3", "rotate": true, "lines": false, "ref": true, "tools": true, "wear": 2, "seed": 22, "goal": "Goal: rebuild the mosaic with no tile lines.", "rules": ["The tile lines are gone and the reference is worn.", "A gold seal means no tools used."], "how": "No tile lines, a worn reference, and turned pieces. Use your tools when you need them."}, {"name": "Boss · The Sundial", "kind": "sundial", "seed": 0, "goal": "Goal: open the hatch beneath the sundial.", "rules": ["The riddle on the gnomon reads:", "“At the zenith, the sun marks the first. At the solstice, the second. As the full moon rises, the shadow calls upon the key.”", "Drag the brass rings around the dial: the outer ring sets the Hour, the middle ring the Season, the inner ring the Moon. Read them in the red window.", "Work through the clues in order. When the shadow lights a carving, tap Record.", "With three carvings recorded, try the lock. You have 3 tries.", "Stuck? Tap ✦ to ask Tessa for her field notes. Each note costs 1 Research."], "how": "Drag the rings until the shadow lights a carving, then tap Record."}];
+const LEVELS=[{"name": "First fragment", "kind": "shards", "cols": 1, "rows": 1, "c0": 1, "r0": 0, "pieces": "2-2", "rotate": false, "lines": true, "wear": 0, "seed": 31, "goal": "Goal: put the broken tile back in its frame.", "rules": ["Drag each piece from the tray into the frame.", "A piece clicks into place when it is in the right spot."], "how": "Drag both pieces from the tray into the frame.", "demo": "place"}, {"name": "Three pieces", "kind": "shards", "cols": 1, "rows": 1, "c0": 1, "r0": 1, "pieces": "3-3", "rotate": false, "lines": true, "wear": 0, "seed": 32, "goal": "Goal: rebuild a tile from three pieces.", "rules": ["Place a piece anywhere it belongs, in any order.", "Not sure where it goes? Leave it on the table and come back to it."], "how": "Place pieces in any order. Leave unsure pieces on the table."}, {"name": "Two tiles", "kind": "shards", "cols": 2, "rows": 1, "c0": 1, "r0": 2, "pieces": "2-3", "rotate": false, "lines": true, "wear": 0, "seed": 33, "goal": "Goal: rebuild two tiles side by side.", "rules": ["New: two pieces that fit snap together on the table. Move them as one.", "Set the joined pieces into the frame together.", "Drag a piece back to the tray to put it away."], "how": "Join pieces that fit on the table, then set them into the frame.", "demo": "join"}, {"name": "Turned pieces", "kind": "shards", "cols": 2, "rows": 2, "c0": 0, "r0": 0, "pieces": "2-3", "rotate": true, "lines": true, "wear": 0, "seed": 34, "goal": "Goal: rebuild four tiles, with pieces turned.", "rules": ["New: tap a piece to turn it a quarter turn, or twist two fingers.", "Tap a joined group to turn it as a whole.", "A piece only clicks in when it is the right way up."], "how": "Tap a piece to turn it, then drag it into place.", "demo": "turn"}, {"name": "Read the picture", "kind": "shards", "cols": 3, "rows": 2, "c0": 0, "r0": 2, "pieces": "2-3", "rotate": true, "lines": true, "ref": true, "wear": 0, "seed": 35, "goal": "Goal: rebuild six tiles using the reference.", "rules": ["New: the reference picture shows the finished floor. Tap it to see it larger.", "Pieces arrive turned from here on."], "how": "Match pieces to the reference picture. Tap a piece to turn it."}, {"name": "The full floor", "kind": "shards", "pieces": "2-3", "rotate": true, "lines": true, "ref": true, "tools": true, "wear": 1, "seed": 21, "goal": "Goal: rebuild the whole mosaic, all 12 tiles.", "rules": ["All 12 tiles, every piece turned, the reference starting to wear.", "New: hold an empty spot on the table, or tap ✦, for tools. Each has 3 uses.", "Pinch the board to zoom in."], "how": "Join, turn and place. Hold the table, or tap ✦, for tools.", "demo": "tools"}, {"name": "Lost lines", "kind": "shards", "pieces": "2-3", "rotate": true, "lines": false, "ref": true, "tools": true, "wear": 2, "seed": 22, "goal": "Goal: rebuild the mosaic with no tile lines.", "rules": ["The tile lines are gone and the reference is worn.", "A gold seal means no tools used."], "how": "No tile lines, a worn reference, and turned pieces. Use your tools when you need them."}, {"name": "Boss · The Sundial", "kind": "sundial", "seed": 0, "goal": "Goal: open the safe hidden in the sundial.", "rules": ["The sundial is a safe. One shadow, at one moment, lights the carving that opens it.", "Solve three puzzles: the courtyard tablet (Hour), Tessa’s journal (Season) and the pedestal carving (Moon). Tap a card to open one.", "Drag the brass rings to the answers: outer ring Hour, middle ring Season, inner ring Moon.", "When the shadow lights a carving, tap Open safe. You have 3 tries.", "Hint, Watch ad and Skip are always there. Gold: no help. Silver: hints. Bronze: skips or ads."], "how": "Solve the three puzzles, set the rings to match, then open the safe."}];
 const STORY=[
  ['Long ago, master artists set whole worlds in stone, one tiny tile at a time.',0],
  ['Floods, quakes and thieves broke their mosaics and scattered the pieces across the earth.',1],
@@ -617,6 +622,25 @@ function storyArt(g,w,h,k){g.fillStyle='#120d09';g.fillRect(0,0,w,h);const H=Mat
   g.restore();g.strokeStyle='#e9b44c55';g.lineWidth=2;g.strokeRect(x-6,y-6,W+12,H+12)}
 function askBox(t,p,no,yes,onYes,onNo,alt,onAlt){$('askT').textContent=t;$('askP').textContent=p;$('askNo').textContent=no;$('askNo').hidden=!no;$('askYes').textContent=yes;$('askAlt').textContent=alt||'';$('askAlt').hidden=!alt;$('askAlt').onclick=()=>{hide('ask');onAlt&&onAlt()};$('askYes').hidden=!yes;
   $('askNo').onclick=()=>{hide('ask');onNo&&onNo()};$('askYes').onclick=()=>{hide('ask');onYes()};show('ask');$('askYes').focus()}
+const SUNDIAL_SUBS=[
+ {ring:'Hour',src:'tablet',where:'Courtyard tablet',show:'22:00',q:'A water clock stands beside the sundial. The steward emptied it at sunset, the 18th hour. It fills 3 cups every hour. The tablet says it now holds 12 cups. What hour does it show?',opts:['20:00','21:00','22:00','24:00'],ans:2,hints:['How many hours does it take to fill 12 cups?','12 cups at 3 cups an hour is 4 hours. Count 4 hours on from 18:00.']},
+ {ring:'Season',src:'journal',where:'Tessa’s journal',show:'Midwinter',q:'Journal: “The floor we restored shows Saturn with his sickle. The villa kept his feast, the Saturnalia, in the darkest days of December.” Which season should the dial show?',opts:['Midsummer','Spring equinox','Midwinter','Autumn equinox'],ans:2,hints:['The darkest days are the shortest days of the year.','The shortest days come at the winter solstice: midwinter.']},
+ {ring:'Moon',src:'pedestal',where:'Pedestal carving',show:'Full moon',q:'Carved into the pedestal: “I am a lamp no hand has lit. I show my whole face but once a month. Set me so.”',opts:['New moon','First quarter','Full moon','Last quarter'],ans:2,hints:['The lamp no hand has lit hangs in the night sky.','The moon shows its whole face when it is full.']}];
+function openSub(sd,i){const S=sd.SUBS[i];app.sub={sd,i};$('subT').textContent=`${S.where} · ${S.ring}`;$('subQ').textContent=S.q;renderSub();show('sub')}
+function renderSub(){const{sd,i}=app.sub,S=sd.SUBS[i],ok=sd.solved[i],t=sd.subTries[i],n=research();
+  $('subH').innerHTML=S.hints.slice(0,sd.subHints[i]).map((h,k)=>`<li><b>Hint ${k+1}:</b> ${h}</li>`).join('');
+  $('subO').innerHTML=S.opts.map((o,k)=>`<button data-k="${k}" ${ok||t<=0||sd.wrong[i].includes(k)?'disabled':''} class="${ok&&k===S.ans?'primary':''}">${o}</button>`).join('');
+  $('subO').querySelectorAll('button').forEach(b=>b.onclick=()=>pickSub(+b.dataset.k));
+  $('subS').textContent=ok?`Solved: set the ${S.ring} ring to ${S.show}.`:t>0?`Tries: ${'●'.repeat(t)}${'○'.repeat(3-t)}`:'Out of tries. Watch an ad for one more, or skip.';
+  const hb=$('subHint');hb.disabled=ok||sd.subHints[i]>=S.hints.length;hb.textContent=sd.subHints[i]>=S.hints.length?'No hints left':'Hint';$('subC').textContent=`Hint costs 1 Research (you have ${n})${n?'':', so it plays an ad'}. Watch ad gives ${t<=0?'+1 try':'+1 Research'}. Skip shows the answer; bronze at most.`;
+  const ab=$('subAd');ab.disabled=ok;ab.textContent='Watch ad';
+  $('subSkip').disabled=ok}
+function pickSub(k){const{sd,i}=app.sub,S=sd.SUBS[i];if(k===S.ans){sd.solved[i]=true;buzz([10,30,10]);renderSub();setTimeout(()=>hide('sub'),1200);return}
+  sd.wrong[i].push(k);sd.subTries[i]--;buzz(30);renderSub()}
+$('subHint').onclick=()=>{const{sd,i}=app.sub,n=research();if(n>0){save.research=n-1;persist()}else{sd.ads++;toast('Ad placeholder: hint unlocked.')}sd.subHints[i]++;sd.hintsUsed++;renderSub()};
+$('subAd').onclick=()=>{const{sd,i}=app.sub;sd.ads++;if(sd.subTries[i]<=0){sd.subTries[i]=1;toast('Ad placeholder: +1 try.')}else{save.research=research()+1;persist();toast('Ad placeholder: +1 Research.')}renderSub()};
+$('subSkip').onclick=()=>{const{sd,i}=app.sub,S=sd.SUBS[i];sd.skips++;sd.solved[i]=true;renderSub();toast(`Skipped. The answer is ${S.show}. This puzzle can earn bronze at most.`)};
+$('subClose').onclick=()=>hide('sub');
 const COOL_MS=3*60*1000;
 function outOfTries(sd){const n=research(),adOk=sd.adCont<2;
   askBox('The mechanism locks',`Out of tries. Add one more try, or walk away and the dial resets at dawn (3 minutes). You have ${n} Research. A continue means this puzzle can earn a silver seal at best.`,
@@ -632,8 +656,8 @@ function offerNotes(sd,asked){if(sd.done)return;const tier=sd.hints[sd.cur];
     askBox('Use 1 Research?',`You have ${n}. ${['A nudge','A direction','The answer'][tier]} for this clue. Using notes means this puzzle can earn a silver seal at best.`,'No, keep going','Use 1 Research',()=>{
       save.research=n-1;persist();sd.hints[sd.cur]++;sd.stuck=0;sd.offered=false;const t=sd.hintText()[tier];sd.noteLine=t;
       askBox(`Tessa's notes · ${['Nudge','Direction','Answer'][tier]}`,t,'','Got it',()=>{})})},()=>{sd.stuck=0})}
-const CUT_IN=[['The villa courtyard, at dusk. A sundial stands where the old floor ends.','dusk'],['Tessa: “A riddle, carved into the gnomon. And a hatch beneath it, sealed by three carvings.”','riddle'],['“One clue at a time, then. Record each carving the shadow touches.”','riddle']],
-  CUT_TRUE=[['The hatch grinds open. Cool air, and the smell of old stone.','hatch'],['Inside, wrapped in oilcloth: a piece of a map. The collectors will want this.','map'],['Tucked beside it, a bronze sun token. Tessa: “Equinox, then the harvest sun. Read just as the builders meant.”','token']],
+const CUT_IN=[['The villa courtyard, at dusk. A sundial stands where the old floor ends.','dusk'],['Tessa: “The sundial is a safe. Its lock answers to one shadow, cast at one moment.”','riddle'],['“Three puzzles: a tablet in the courtyard, a page in my journal, and the pedestal itself. Each one sets a ring.”','riddle']],
+  CUT_TRUE=[['The hatch grinds open. Cool air, and the smell of old stone.','hatch'],['Inside, wrapped in oilcloth: a piece of a map. The collectors will want this.','map'],['Tucked beside it, a bronze sun token. Tessa: “Midwinter, a full moon, and the water clock’s twenty-second hour. Clever builders.”','token']],
   CUT_RIVAL=[['The hatch grinds open. Cool air, and the smell of old stone.','hatch'],['Fresh tool marks on the rim. In the dust, a calling card: a black lily.','card'],['The map piece is still here. Tessa: “Someone read this dial before me. And they read it differently.”','map']];
 function cutArt(g,w,h,k){const sk=g.createLinearGradient(0,0,0,h);sk.addColorStop(0,k==='dusk'?'#2b2440':'#120d09');sk.addColorStop(1,k==='dusk'?'#c9744a':'#2a1d12');g.fillStyle=sk;g.fillRect(0,0,w,h);
   const cx=w/2,cy=h*.42,s=Math.min(w,h*.7)/400;g.save();g.translate(cx,cy);g.scale(s,s);
@@ -674,7 +698,7 @@ function openRepair(sec,t){app.repairFrom=sec;
   setScene(t.repair)}
 function winSection(sec){levelDone({misses:sec.misses})}
 function winShards(sh){levelDone({misses:sh.misses,tools:Object.values(sh.charges).reduce((a,b)=>a+(3-b),0)})}
-const SEAL_TIERS=['red','silver','gold'],WAX={red:['#9e1b1b','#c8452a','#5c0d0d'],silver:['#7d8288','#c9cdd2','#4a4e53'],gold:['#a8740f','#f2c14e','#6b4706'],none:['#d8cfbf','#e6dfd2','#b9ad98']};
+const SEAL_TIERS=['bronze','silver','gold'],WAX={bronze:['#8a5a22','#d19a5a','#4f2f0e'],red:['#8a5a22','#d19a5a','#4f2f0e'],silver:['#7d8288','#c9cdd2','#4a4e53'],gold:['#a8740f','#f2c14e','#6b4706'],none:['#d8cfbf','#e6dfd2','#b9ad98']};
 function emblem(g,k,r){g.save();g.lineWidth=r*.07;g.lineCap='round';g.lineJoin='round';g.beginPath();
   if(k===0){g.arc(0,0,r*.28,0,7);for(let i=0;i<10;i++){const a=i/10*6.283;g.moveTo(Math.cos(a)*r*.38,Math.sin(a)*r*.38);g.lineTo(Math.cos(a)*r*.55,Math.sin(a)*r*.55)}}
   if(k===1){g.moveTo(-r*.2,-r*.45);g.lineTo(r*.2,-r*.45);g.moveTo(-r*.12,-r*.45);g.quadraticCurveTo(-r*.5,-r*.1,-r*.2,r*.45);g.lineTo(r*.2,r*.45);g.quadraticCurveTo(r*.5,-r*.1,r*.12,-r*.45)}
@@ -699,10 +723,10 @@ function playSeal(tier,k,star){const cv2=$('sealC'),g=cv2.getContext('2d'),S=cv2
 function openJournal(){hide('menu');const seals=save.seals||{};$('sealGrid').innerHTML=LEVELS.map((L,i)=>`<figure><canvas width="120" height="120" data-i="${i}"></canvas><figcaption>${i+1} · ${L.name}</figcaption>${L.kind==='sundial'?pathSlots(i):''}</figure>`).join('');
   $('sealGrid').querySelectorAll('canvas').forEach(c=>{const i=+c.dataset.i;drawSeal(c.getContext('2d'),120,seals[i]||'none',i,1,((save.paths||{})[i]||{}).star)});show('journal')}
 function pathSlots(i){const f=(save.paths||{})[i]||{},one=(on,t)=>`<span class="pslot${on?' on':''}">${on?t:'?'}</span>`;return`<div class="pslots">${one(f.true,'☀ True reading')}${one(f.rival,'✒ Rival’s trail')}</div>${f.true&&f.rival?'':(f.true||f.rival)?'<div class="pmore">There’s more to find here.</div>':''}`}
-function levelDone(r){const i=app.level,earned=20+(r.tools?0:15);save.credits+=earned;const tier=!r.tools?'gold':r.tools<=2?'silver':'red';save.seals=save.seals||{};const prev=save.seals[i];const better=!prev||SEAL_TIERS.indexOf(tier)>SEAL_TIERS.indexOf(prev);if(better)save.seals[i]=tier;if(tier==='gold'&&prev!=='gold')save.research=research()+1;let newPath=false;if(r.path){save.paths=save.paths||{};const pp=save.paths[i]=save.paths[i]||{};newPath=!pp[r.path];pp[r.path]=true}if(r.path==='true'&&!r.tools)save.paths[i].star=true;const star=r.path?!!save.paths[i].star:false;save.done=Math.max(save.done,i+1);persist();
-  $('ovT').textContent=r.path?`Hatch opened · ${r.path==='true'?'The true reading':'The rival’s trail'} · `+{red:'Red seal',silver:'Silver seal',gold:'Gold seal'}[tier]:(i===LEVELS.length-1?'All levels restored · ':'Restored · ')+{red:'Red seal',silver:'Silver seal',gold:'Gold seal'}[tier]+(prev&&better?' (upgraded)':'');
-  $('ovP').textContent=r.path?(r.path==='true'?(newPath?'You read the dial as its builders meant.':'')+(!r.tools?' A star is added to your seal.':' Solve it with no notes or continues to earn the star.')+(save.paths[i].rival?'':' There may be another reading of this riddle.'):'You found the rival’s trail. There is another reading of this riddle, and it holds something more.')+` +${earned} Credits.`:i===LEVELS.length-1?'That is the whole prototype. Replay any level from the menu.':`+${earned} Credits. A run with no tools earns the most.`;
-  $('ovS').innerHTML=[['Time',fmt(performance.now()-app.start)],[LEVELS[i].kind==='sundial'?'Notes used':'Tools used',r.tools||0],['Credits',save.credits],['Research',research()]].map(([k,v])=>`<div><b>${v}</b>${k}</div>`).join('');
+function levelDone(r){const i=app.level,earned=20+(r.tools?0:15);save.credits+=earned;const tier=r.tier||(!r.tools?'gold':r.tools<=2?'silver':'bronze');save.seals=save.seals||{};const prev=save.seals[i];const better=!prev||SEAL_TIERS.indexOf(tier)>SEAL_TIERS.indexOf(prev);if(better)save.seals[i]=tier;if(tier==='gold'&&prev!=='gold')save.research=research()+1;let newPath=false;if(r.path){save.paths=save.paths||{};const pp=save.paths[i]=save.paths[i]||{};newPath=!pp[r.path];pp[r.path]=true}if(r.path==='true'&&tier==='gold')save.paths[i].star=true;const star=r.path?!!save.paths[i].star:false;save.done=Math.max(save.done,i+1);persist();
+  $('ovT').textContent=r.path?`Safe opened · `+{bronze:'Bronze seal',red:'Bronze seal',silver:'Silver seal',gold:'Gold seal'}[tier]:(i===LEVELS.length-1?'All levels restored · ':'Restored · ')+{bronze:'Bronze seal',red:'Bronze seal',silver:'Silver seal',gold:'Gold seal'}[tier]+(prev&&better?' (upgraded)':'');
+  $('ovP').textContent=r.path?(r.path==='true'?(tier==='gold'?'No hints, skips or ads. A star is added to your seal.':tier==='silver'?'Hints used. Solve it with no help for gold and the star.':'Skips or ads used. Replay for a better seal.'):'You found the rival’s trail. There is another reading of this riddle, and it holds something more.')+` +${earned} Credits.`:i===LEVELS.length-1?'That is the whole prototype. Replay any level from the menu.':`+${earned} Credits. A run with no tools earns the most.`;
+  $('ovS').innerHTML=[['Time',fmt(performance.now()-app.start)],[LEVELS[i].kind==='sundial'?'Help used':'Tools used',r.tools||0],['Credits',save.credits],['Research',research()]].map(([k,v])=>`<div><b>${v}</b>${k}</div>`).join('');
   $('ovA').onclick=()=>startLevel(i);$('ovB').textContent=i<LEVELS.length-1?'Next level':'Level list';$('ovB').onclick=()=>{i<LEVELS.length-1?startLevel(i+1):openMenu()};show('over');playSeal(tier,i,star);$('ovB').focus()}
 /* menu and info */
 function openMenu(){hide('over');$('credits').textContent=`${save.credits} Credits · ${research()} Research`;
@@ -720,7 +744,7 @@ $('sealsBtn').onclick=openJournal;$('jClose').onclick=()=>hide('journal');
 $('reset').onclick=()=>{save={done:0,credits:0,seen:false};persist();hide('menu');playStory()};
 $('infoBtn').onclick=levelCard;
 $('infoClose').onclick=()=>{hide('info');if(app.pendingDemo&&app.scene.startDemo){const k=app.pendingDemo;app.pendingDemo=null;setTimeout(()=>app.scene.startDemo(k),250)}};
-$('tools').onclick=()=>{if(app.scene instanceof Sundial){offerNotes(app.scene,true);return}if(app.scene instanceof Shards&&LEVELS[app.level].tools){app.scene.openRing(app.scene.w/2,app.scene.h/2,false)}else toast('Tools unlock at level 6. Menu → Unlock all levels, then pick 6.')};
+$('tools').onclick=()=>{if(app.scene instanceof Sundial){const sd=app.scene,i=sd.solved.findIndex(v=>!v);i>=0?openSub(sd,i):toast('All three settings found. Set the rings and open the safe.');return}if(app.scene instanceof Shards&&LEVELS[app.level].tools){app.scene.openRing(app.scene.w/2,app.scene.h/2,false)}else toast('Tools unlock at level 6. Menu → Unlock all levels, then pick 6.')};
 $('back').onclick=()=>{const s=app.repairFrom;app.repairFrom=null;setScene(s)};
 $('storyNext').onclick=nextStory;$('storySkip').onclick=endStory;
 /* input */
