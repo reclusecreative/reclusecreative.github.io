@@ -38,7 +38,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 .card{box-shadow:0 8px 30px rgba(40,30,20,.3);background:rgba(250,246,238,.97);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:20px;padding:18px;max-width:440px;width:100%;max-height:100%;overflow:auto}
 .card h2{margin:0 0 6px;font-size:1.4em}
 #sealC{position:static;display:block;width:128px;height:128px;margin:0 auto 4px}
-#sealGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:6px 0 16px}#sealGrid figure{margin:0;text-align:center;font-size:.75em;color:var(--muted)}#sealGrid canvas{position:static;width:100%;height:auto;aspect-ratio:1;display:block}
+#sealGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:6px 0 16px}#sealGrid figure{margin:0;text-align:center;font-size:.75em;color:var(--muted)}#sealGrid .pslots{display:flex;flex-direction:column;gap:3px;margin-top:4px}#sealGrid .pslot{border:1px dashed #b9ad98;border-radius:6px;padding:2px;opacity:.55}#sealGrid .pslot.on{border:1px solid #b8862e;background:#f6ecd2;opacity:1;color:#2a2118}#sealGrid .pmore{font-style:italic;margin-top:3px}#sealGrid canvas{position:static;width:100%;height:auto;aspect-ratio:1;display:block}
 .card p{margin:0 0 14px;color:var(--muted)}
 #infoL{margin:0 0 14px;padding-left:1.2em;color:var(--ink);line-height:1.45}#infoL li{margin:0 0 6px}#infoL:empty{display:none}
 .goal{color:var(--bronze)!important;font-weight:600}
@@ -74,7 +74,7 @@ body.dark{background:#1b1510}
     <canvas id="sealC" width="320" height="320" aria-hidden="true"></canvas><h2 id="ovT"></h2><p id="ovP"></p><div class="stats" id="ovS"></div>
     <div class="row"><button id="ovA">Play again</button><button id="ovB" class="primary"></button></div></div></div>
   <div id="menu" class="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="menuT">
-    <h2 id="menuT">Ruins &amp; Pieces</h2><p>Prototype 0.22 · <span id="credits"></span></p>
+    <h2 id="menuT">Ruins &amp; Pieces</h2><p>Prototype 0.23 · <span id="credits"></span></p>
     <div class="row"><button id="restart">Restart level</button><button id="replayStory">Replay story</button></div>
     <div id="levels"></div>
     <div class="row"><button id="sealsBtn">Seals</button><button id="fullBtn">Full screen</button><button id="unlockAll">Unlock all levels</button></div>
@@ -92,7 +92,7 @@ body.dark{background:#1b1510}
 <script>
 
 {
-const VERSION = '0.22';
+const VERSION = '0.23';
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* ---------- seeded randomness (E13) ---------- */
@@ -560,7 +560,7 @@ class Sundial{
   move(x,y){if(this.drag)this.turn(this.drag,x,y)}
   up(){this.drag=null}
   tryLock(){const v=this.slots.join('-');
-    if(v==='X-Z-II'){this.done=true;buzz([20,40,60]);toast('The first map piece!');const u=this.usedHints()+(this.misses>2?1:0),r={tools:u};setTimeout(()=>playCut(CUT_OUT,()=>levelDone(r)),RM.matches?300:1600);return}
+    const path=v==='X-Z-II'?'true':v==='Z-XI-II'?'rival':null;if(path){this.done=true;buzz([20,40,60]);toast('The hatch unlocks!');const u=this.usedHints()+(this.misses>2?1:0),r={tools:u,path};setTimeout(()=>playCut(path==='true'?CUT_TRUE:CUT_RIVAL,()=>levelDone(r)),RM.matches?300:1600);return}
     this.misses++;buzz(30);this.slots=[null,null,null];this.cur=0;this.redo=false;toast('The lock does not turn. Your notes are cleared. Start again from clue 1.');if(this.misses>=2){setTimeout(()=>offerNotes(this),1200)}}
 }
 
@@ -608,7 +608,8 @@ function offerNotes(sd,asked){if(sd.done)return;const tier=sd.hints[sd.cur];
       save.research=n-1;persist();sd.hints[sd.cur]++;sd.stuck=0;sd.offered=false;const t=sd.hintText()[tier];sd.noteLine=t;
       askBox(`Tessa's notes · ${['Nudge','Direction','Answer'][tier]}`,t,'','Got it',()=>{})})},()=>{sd.stuck=0})}
 const CUT_IN=[['The villa courtyard, at dusk. A sundial stands where the old floor ends.','dusk'],['Tessa: “A riddle, carved into the gnomon. And a hatch beneath it, sealed by three carvings.”','riddle'],['“One clue at a time, then. Record each carving the shadow touches.”','riddle']],
-  CUT_OUT=[['The hatch grinds open. Cool air, and the smell of old stone.','hatch'],['Inside, wrapped in oilcloth: a piece of a map. The collectors will want this.','map']];
+  CUT_TRUE=[['The hatch grinds open. Cool air, and the smell of old stone.','hatch'],['Inside, wrapped in oilcloth: a piece of a map. The collectors will want this.','map'],['Tucked beside it, a bronze sun token. Tessa: “Equinox, then the harvest sun. Read just as the builders meant.”','token']],
+  CUT_RIVAL=[['The hatch grinds open. Cool air, and the smell of old stone.','hatch'],['Fresh tool marks on the rim. In the dust, a calling card: a black lily.','card'],['The map piece is still here. Tessa: “Someone read this dial before me. And they read it differently.”','map']];
 function cutArt(g,w,h,k){const sk=g.createLinearGradient(0,0,0,h);sk.addColorStop(0,k==='dusk'?'#2b2440':'#120d09');sk.addColorStop(1,k==='dusk'?'#c9744a':'#2a1d12');g.fillStyle=sk;g.fillRect(0,0,w,h);
   const cx=w/2,cy=h*.42,s=Math.min(w,h*.7)/400;g.save();g.translate(cx,cy);g.scale(s,s);
   if(k==='dusk'){g.fillStyle='rgba(255,240,210,.7)';const r=rng(5);for(let i=0;i<30;i++){g.fillRect((r()-.5)*w/s,-cy/s+r()*120,2,2)}
@@ -618,11 +619,16 @@ function cutArt(g,w,h,k){const sk=g.createLinearGradient(0,0,0,h);sk.addColorSto
     ['AT · THE · ZENITH','THE · SVN · MARKS','THE · FIRST ·','AT · THE · SOLSTICE','THE · SECOND ·','AS · THE · FVLL · MOON','RISES · THE · KEY'].forEach((t,i)=>{const y=-130+i*36,hw=26+(y+170)/330*34,k=Math.min(1,(2*hw-10)/g.measureText(t).width);g.save();g.scale(k,1);g.fillText(t,0,y);g.restore()})}
   if(k==='hatch'){g.fillStyle='#5c4c3a';g.fillRect(-150,-40,300,180);g.fillStyle='#000';g.fillRect(-90,-10,180,120);const gl=g.createRadialGradient(0,60,5,0,60,120);gl.addColorStop(0,'rgba(242,193,78,.8)');gl.addColorStop(1,'rgba(242,193,78,0)');g.fillStyle=gl;g.fillRect(-150,-60,300,200);
     g.fillStyle='#8a7c66';g.save();g.translate(-90,-10);g.rotate(-1.1);g.fillRect(0,-12,180,12);g.restore()}
+  if(k==='card'){g.fillStyle='#3a2e22';g.fillRect(-200,-60,400,220);g.fillStyle='rgba(120,100,80,.5)';for(let i=0;i<5;i++){g.save();g.translate(-150+i*18,-40);g.rotate(.4);g.fillRect(0,0,4,40);g.restore()}
+    g.save();g.rotate(.12);g.fillStyle='#efe6d2';g.fillRect(-70,0,140,90);g.strokeStyle='#14100c';g.fillStyle='#14100c';g.lineWidth=3;g.beginPath();g.moveTo(0,75);g.lineTo(0,40);g.stroke();
+    for(const a of[-.5,0,.5]){g.save();g.translate(0,40);g.rotate(a);g.beginPath();g.ellipse(0,-14,7,16,0,0,7);g.fill();g.restore()}g.restore()}
+  if(k==='token'){const gr=g.createRadialGradient(-20,-20,5,0,0,80);gr.addColorStop(0,'#f2c78a');gr.addColorStop(1,'#8a5a22');g.fillStyle=gr;g.beginPath();g.arc(0,0,80,0,7);g.fill();g.strokeStyle='#5c3a10';g.lineWidth=4;g.stroke();
+    g.beginPath();g.arc(0,0,28,0,7);g.stroke();for(let i=0;i<12;i++){const a=i/12*6.283;g.beginPath();g.moveTo(Math.cos(a)*38,Math.sin(a)*38);g.lineTo(Math.cos(a)*62,Math.sin(a)*62);g.stroke()}}
   if(k==='map'){g.rotate(-.06);g.fillStyle='#d9c79e';g.beginPath();g.moveTo(-130,-90);g.lineTo(120,-100);g.lineTo(140,-20);g.lineTo(100,10);g.lineTo(130,90);g.lineTo(-120,100);g.lineTo(-140,20);g.closePath();g.fill();
     g.strokeStyle='#7a4f0e';g.lineWidth=3;g.setLineDash([10,8]);g.beginPath();g.moveTo(-100,60);g.bezierCurveTo(-40,-60,30,60,90,-50);g.stroke();g.setLineDash([]);g.strokeStyle='#9e1b1b';g.lineWidth=5;g.beginPath();g.moveTo(80,-60);g.lineTo(100,-40);g.moveTo(100,-60);g.lineTo(80,-40);g.stroke()}
   g.restore()}
 const CutScene={layout(w,h){this.w=w;this.h=h},update(){},draw(g){const c=app.cut;c&&cutArt(g,this.w,this.h,c.lines[c.i][1])},down(){},move(){},up(){nextStory()}};
-function playCut(lines,done){document.body.classList.add('dark');hide('over');hide('info');app.cut={lines,i:0,done,prev:app.scene};document.querySelector('.float').hidden=true;$('lvl').hidden=true;$('hint').textContent='';app.scene=CutScene;size();renderCut();show('story')}
+function playCut(lines,done){$('toast').classList.remove('on');document.body.classList.add('dark');hide('over');hide('info');app.cut={lines,i:0,done,prev:app.scene};document.querySelector('.float').hidden=true;$('lvl').hidden=true;$('hint').textContent='';app.scene=CutScene;size();renderCut();show('story')}
 function renderCut(){const c=app.cut;$('storyText').textContent=c.lines[c.i][0];$('storyNext').textContent=c.i<c.lines.length-1?'Next':'Continue'}
 function endCut(){const c=app.cut;app.cut=null;document.body.classList.remove('dark');hide('story');document.querySelector('.float').hidden=false;if(c.prev){app.scene=c.prev;size();chrome()}c.done()}
 const StoryScene={layout(w,h){this.w=w;this.h=h},update(){},draw(g){storyArt(g,this.w,this.h,STORY[app.story][1])},down(){},move(){},up(){nextStory()}};
@@ -654,7 +660,7 @@ function emblem(g,k,r){g.save();g.lineWidth=r*.07;g.lineCap='round';g.lineJoin='
   if(k===6){g.moveTo(-r*.5,r*.15);g.lineTo(r*.5,r*.15);g.lineTo(r*.32,r*.4);g.lineTo(-r*.32,r*.4);g.closePath();g.moveTo(0,r*.15);g.lineTo(0,-r*.5);g.lineTo(r*.35,0);g.lineTo(0,0)}
   if(k===7){g.ellipse(0,r*.15,r*.5,r*.22,0,0,7);g.moveTo(-r*.05,r*.15);g.lineTo(0,-r*.5);g.lineTo(r*.3,r*.15)}
   g.stroke();g.restore()}
-function drawSeal(g,S,tier,k,p){const c=S/2,R=S*.4,W=WAX[tier]||WAX.none;g.clearRect(0,0,S,S);
+function drawSeal(g,S,tier,k,p,star){const c=S/2,R=S*.4,W=WAX[tier]||WAX.none;g.clearRect(0,0,S,S);if(star&&p>=1){g.save();drawSeal(g,S,tier,k,p);g.restore();g.save();g.translate(c,c-R*1.02);g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?S*.035:S*.085;g.lineTo(Math.cos(a)*q,Math.sin(a)*q)}g.closePath();g.fillStyle='#f2c14e';g.strokeStyle='#6b4706';g.lineWidth=S*.012;g.fill();g.stroke();g.restore();return}
   const pool=Math.min(1,p/.35),press=p<.35?0:Math.min(1,(p-.35)/.25),lift=p<.6?0:Math.min(1,(p-.6)/.4);
   if(pool<=0)return;g.save();g.translate(c,c+(1-pool)*-S*.2);const rr=R*(pool<1?.4+.6*pool:1);
   g.beginPath();const rn=rng(k*31+7);for(let i=0;i<=28;i++){const a=i/28*6.283,q=rr*(1+.06*Math.sin(i*2.7+k)+.03*rn());i?g.lineTo(Math.cos(a)*q,Math.sin(a)*q):g.moveTo(Math.cos(a)*q,Math.sin(a)*q)}g.closePath();
@@ -663,15 +669,16 @@ function drawSeal(g,S,tier,k,p){const c=S/2,R=S*.4,W=WAX[tier]||WAX.none;g.clear
   if(press>0&&press<1||p>.35&&lift<1){const sd=lift>0?lift:1-press;g.globalAlpha=1-lift;g.fillStyle='rgba(42,33,24,.85)';g.beginPath();g.arc(0,-sd*S*.25,R*.8,0,7);g.fill();g.globalAlpha=1}
   if(lift>0&&lift<1){g.save();g.beginPath();g.arc(0,0,rr,0,7);g.clip();const x=-R+lift*R*2.4;const sh=g.createLinearGradient(x-R*.3,0,x+R*.3,0);sh.addColorStop(0,'rgba(255,255,255,0)');sh.addColorStop(.5,'rgba(255,255,255,.45)');sh.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=sh;g.fillRect(-R,-R,R*2,R*2);g.restore()}
   g.restore()}
-function playSeal(tier,k){const cv2=$('sealC'),g=cv2.getContext('2d'),S=cv2.width;if(RM.matches){drawSeal(g,S,tier,k,1);return}
-  const t0=performance.now();let thud=false;(function f(){const p=Math.min(1,(performance.now()-t0)/1400);if(!thud&&p>=.58){thud=true;buzz(25)}drawSeal(g,S,tier,k,p);if(p<1&&!$('over').hidden)requestAnimationFrame(f)})()}
-function openJournal(){hide('menu');const seals=save.seals||{};$('sealGrid').innerHTML=LEVELS.map((L,i)=>`<figure><canvas width="120" height="120" data-i="${i}"></canvas><figcaption>${i+1} · ${L.name}</figcaption></figure>`).join('');
-  $('sealGrid').querySelectorAll('canvas').forEach(c=>{const i=+c.dataset.i;drawSeal(c.getContext('2d'),120,seals[i]||'none',i,1)});show('journal')}
-function levelDone(r){const i=app.level,earned=20+(r.tools?0:15);save.credits+=earned;const tier=!r.tools?'gold':r.tools<=2?'silver':'red';save.seals=save.seals||{};const prev=save.seals[i];const better=!prev||SEAL_TIERS.indexOf(tier)>SEAL_TIERS.indexOf(prev);if(better)save.seals[i]=tier;if(tier==='gold'&&prev!=='gold')save.research=research()+1;save.done=Math.max(save.done,i+1);persist();
-  $('ovT').textContent=(i===LEVELS.length-1?'All levels restored · ':'Restored · ')+{red:'Red seal',silver:'Silver seal',gold:'Gold seal'}[tier]+(prev&&better?' (upgraded)':'');
-  $('ovP').textContent=i===LEVELS.length-1?'That is the whole prototype. Replay any level from the menu.':`+${earned} Credits. A run with no tools earns the most.`;
+function playSeal(tier,k,star){const cv2=$('sealC'),g=cv2.getContext('2d'),S=cv2.width;if(RM.matches){drawSeal(g,S,tier,k,1,star);return}
+  const t0=performance.now();let thud=false;(function f(){const p=Math.min(1,(performance.now()-t0)/1400);if(!thud&&p>=.58){thud=true;buzz(25)}drawSeal(g,S,tier,k,p,star);if(p<1&&!$('over').hidden)requestAnimationFrame(f)})()}
+function openJournal(){hide('menu');const seals=save.seals||{};$('sealGrid').innerHTML=LEVELS.map((L,i)=>`<figure><canvas width="120" height="120" data-i="${i}"></canvas><figcaption>${i+1} · ${L.name}</figcaption>${L.kind==='sundial'?pathSlots(i):''}</figure>`).join('');
+  $('sealGrid').querySelectorAll('canvas').forEach(c=>{const i=+c.dataset.i;drawSeal(c.getContext('2d'),120,seals[i]||'none',i,1,((save.paths||{})[i]||{}).true)});show('journal')}
+function pathSlots(i){const f=(save.paths||{})[i]||{},one=(on,t)=>`<span class="pslot${on?' on':''}">${on?t:'?'}</span>`;return`<div class="pslots">${one(f.true,'☀ True reading')}${one(f.rival,'✒ Rival’s trail')}</div>${f.true&&f.rival?'':(f.true||f.rival)?'<div class="pmore">There’s more to find here.</div>':''}`}
+function levelDone(r){const i=app.level,earned=20+(r.tools?0:15);save.credits+=earned;const tier=!r.tools?'gold':r.tools<=2?'silver':'red';save.seals=save.seals||{};const prev=save.seals[i];const better=!prev||SEAL_TIERS.indexOf(tier)>SEAL_TIERS.indexOf(prev);if(better)save.seals[i]=tier;if(tier==='gold'&&prev!=='gold')save.research=research()+1;let newPath=false;if(r.path){save.paths=save.paths||{};const pp=save.paths[i]=save.paths[i]||{};newPath=!pp[r.path];pp[r.path]=true}const star=r.path?!!save.paths[i].true:false;save.done=Math.max(save.done,i+1);persist();
+  $('ovT').textContent=r.path?`Hatch opened · ${r.path==='true'?'The true reading':'The rival’s trail'} · `+{red:'Red seal',silver:'Silver seal',gold:'Gold seal'}[tier]:(i===LEVELS.length-1?'All levels restored · ':'Restored · ')+{red:'Red seal',silver:'Silver seal',gold:'Gold seal'}[tier]+(prev&&better?' (upgraded)':'');
+  $('ovP').textContent=r.path?(r.path==='true'?(newPath?'You read the dial as its builders meant. A star is added to your seal.':'')+(save.paths[i].rival?'':' There may be another reading of this riddle.'):'You found the rival’s trail. There is another reading of this riddle, and it holds something more.')+` +${earned} Credits.`:i===LEVELS.length-1?'That is the whole prototype. Replay any level from the menu.':`+${earned} Credits. A run with no tools earns the most.`;
   $('ovS').innerHTML=[['Time',fmt(performance.now()-app.start)],[LEVELS[i].kind==='sundial'?'Notes used':'Tools used',r.tools||0],['Credits',save.credits],['Research',research()]].map(([k,v])=>`<div><b>${v}</b>${k}</div>`).join('');
-  $('ovA').onclick=()=>startLevel(i);$('ovB').textContent=i<LEVELS.length-1?'Next level':'Level list';$('ovB').onclick=()=>{i<LEVELS.length-1?startLevel(i+1):openMenu()};show('over');playSeal(tier,i);$('ovB').focus()}
+  $('ovA').onclick=()=>startLevel(i);$('ovB').textContent=i<LEVELS.length-1?'Next level':'Level list';$('ovB').onclick=()=>{i<LEVELS.length-1?startLevel(i+1):openMenu()};show('over');playSeal(tier,i,star);$('ovB').focus()}
 /* menu and info */
 function openMenu(){hide('over');$('credits').textContent=`${save.credits} Credits · ${research()} Research`;
   $('levels').innerHTML=LEVELS.map((L,i)=>`<button data-i="${i}" ${i>save.done&&!save.unlockAll?'disabled':''}>${i+1} · ${L.name}${i<save.done?' ✓':''}</button>`).join('');
