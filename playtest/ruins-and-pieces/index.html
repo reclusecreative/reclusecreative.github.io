@@ -74,7 +74,7 @@ body.dark{background:#1b1510}
     <canvas id="sealC" width="320" height="320" aria-hidden="true"></canvas><h2 id="ovT"></h2><p id="ovP"></p><div class="stats" id="ovS"></div>
     <div class="row"><button id="ovA">Play again</button><button id="ovB" class="primary"></button></div></div></div>
   <div id="menu" class="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="menuT">
-    <h2 id="menuT">Ruins &amp; Pieces</h2><p>Prototype 0.25 · <span id="credits"></span></p>
+    <h2 id="menuT">Ruins &amp; Pieces</h2><p>Prototype 0.26 · <span id="credits"></span></p>
     <div class="row"><button id="restart">Restart level</button><button id="replayStory">Replay story</button></div>
     <div id="levels"></div>
     <div class="row"><button id="sealsBtn">Seals</button><button id="fullBtn">Full screen</button><button id="unlockAll">Unlock all levels</button></div>
@@ -96,7 +96,7 @@ body.dark{background:#1b1510}
 <script>
 
 {
-const VERSION = '0.25';
+const VERSION = '0.26';
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* ---------- seeded randomness (E13) ---------- */
@@ -488,30 +488,38 @@ class Sundial{
     const f=((h-18+24)%24)/12;return{night:true,f,el:this.moonMax()*Math.sin(Math.PI*f),dir:[-Math.cos(Math.PI*f),Math.sin(Math.PI*f)],light:this.illum()}}
   moonMax(){return 40-12*Math.cos(2*Math.PI*this.year)}
   tip(){const b=this.body();if(b.el<=.5||b.light<.12)return null;const L=this.H/Math.tan(b.el*Math.PI/180);return[b.dir[0]*L,b.dir[1]*L,b.light]}
-  layout(w,h){this.w=w;this.h=h;this.skyY=100;this.skyH=Math.max(60,Math.min(90,h*.12));this.pH=126;this.pY=h-this.pH-8;
-    this.RINGS=[{k:'moon',a:1.07,b:1.27},{k:'year',a:1.27,b:1.47},{k:'hour',a:1.47,b:1.69}];this.ROUT=1.69;this.TILT=.7;
-    const top=this.skyY+this.skyH+10,bot=this.pY-40;this.rx=Math.min((w/2-6)/this.ROUT,150,(bot-top)/(2*this.ROUT*this.TILT));this.ry=this.rx*this.TILT;this.cx=w/2;this.cy=(top+bot)/2;}
+  layout(w,h){this.w=w;this.h=h;this.skyY=96;this.skyH=Math.max(50,Math.min(70,h*.09));this.pH=150;this.pY=h-this.pH-8;
+    this.RINGS=[{k:'moon',a:1.06,b:1.34,name:'MOON'},{k:'year',a:1.34,b:1.62,name:'SEASON'},{k:'hour',a:1.62,b:1.9,name:'HOUR'}];this.ROUT=1.9;this.TILT=.62;
+    const top=this.skyY+this.skyH+8,bot=this.pY-14;this.rx=Math.min((w/2-4)/this.ROUT,150,(bot-top)/(2*this.ROUT*this.TILT));this.ry=this.rx*this.TILT;this.cx=w/2;this.cy=(top+bot)/2;}
   rv(k){return k==='hour'?this.hour/24:k==='year'?this.year:this.moon}
   P(phi,k){return[this.cx+Math.sin(phi)*this.rx*k,this.cy-Math.cos(phi)*this.ry*k]}
   ang(x,y){return Math.atan2((x-this.cx)/this.rx,-(y-this.cy)/this.ry)}
   drawRings(ctx){const{cx,cy,rx,ry}=this;ctx.save();
-    ctx.beginPath();ctx.ellipse(cx,cy+6,rx*this.ROUT+4,ry*this.ROUT+4,0,0,7);ctx.fillStyle='rgba(60,40,20,.25)';ctx.fill();
+    ctx.beginPath();ctx.ellipse(cx,cy+6,rx*this.ROUT+4,ry*this.ROUT+4,0,0,2*Math.PI);ctx.fillStyle='rgba(60,40,20,.25)';ctx.fill();
     this.RINGS.forEach((R,i)=>{const g=ctx.createLinearGradient(0,cy-ry*R.b,0,cy+ry*R.b);const c=[['#e7c169','#a8740f'],['#d9b25a','#8a5d12'],['#f0cf7e','#b8862e']][i];g.addColorStop(0,c[0]);g.addColorStop(.5,c[1]);g.addColorStop(1,c[0]);
-      ctx.beginPath();ctx.ellipse(cx,cy,rx*R.b,ry*R.b,0,0,2*Math.PI);ctx.moveTo(cx+rx*R.a,cy);ctx.ellipse(cx,cy,rx*R.a,ry*R.a,0,2*Math.PI,0,true);ctx.fillStyle=g;ctx.fill('evenodd');ctx.strokeStyle='#5c3a06';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(cx,cy,rx*R.b,ry*R.b,0,0,7);ctx.stroke();
-      const v=this.rv(R.k),km=(R.a+R.b)/2,n=R.k==='hour'?24:R.k==='year'?24:16;
-      ctx.strokeStyle='rgba(60,35,5,.55)';ctx.lineWidth=1;for(let j=0;j<n;j++){const ph=Math.PI+(j/n-v)*6.283,[x1,y1]=this.P(ph,R.a+.02),[x2,y2]=this.P(ph,R.a+.06);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+      ctx.beginPath();ctx.ellipse(cx,cy,rx*R.b,ry*R.b,0,0,2*Math.PI);ctx.moveTo(cx+rx*R.a,cy);ctx.ellipse(cx,cy,rx*R.a,ry*R.a,0,2*Math.PI,0,true);ctx.fillStyle=g;ctx.fill('evenodd');
+      const gl=(this.drag===R.k?1:0)||((this.glow&&this.glow.k===R.k)?Math.min(1,this.glow.t):0);if(gl>0){ctx.fillStyle=`rgba(255,240,180,${.35*gl})`;ctx.fill('evenodd')}
+      ctx.strokeStyle='#5c3a06';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(cx,cy,rx*R.b,ry*R.b,0,0,2*Math.PI);ctx.stroke();
+      const v=this.rv(R.k),km=(R.a+R.b)/2,n=R.k==='hour'?48:R.k==='year'?24:16;
+      ctx.strokeStyle='rgba(60,35,5,.55)';ctx.lineWidth=1;for(let j=0;j<n;j++){const ph=Math.PI+(j/n-v)*6.283,[x1,y1]=this.P(ph,R.a+.02),[x2,y2]=this.P(ph,R.a+.07);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
       ctx.fillStyle='#2a1a05';ctx.textAlign='center';ctx.textBaseline='middle';
-      const labs=R.k==='hour'?[0,3,6,9,12,15,18,21].map(hh=>[String(hh),hh/24]):R.k==='year'?[['☀',0],['Aut',.25],['❄',.5],['Spr',.75]]:[0,.125,.25,.375,.5,.625,.75,.875].map(u=>[null,u]);
-      for(const[t,u]of labs){const ph=Math.PI+(u-v)*6.283,[x,y]=this.P(ph,km+.02),sc=.75+.25*(1-Math.cos(ph))/2;
-        if(t===null)this.drawMoon(ctx,x,y,5.5*sc,u);else{ctx.font=`700 ${Math.round((t.length>2?10:12)*sc)}px Georgia,serif`;ctx.fillText(t,x,y)}}
+      const labs=R.k==='hour'?Array.from({length:24},(_,hh)=>[String(hh),hh/24]):R.k==='year'?[['☀',0],['Aut',.25],['❄',.5],['Spr',.75]]:[0,.125,.25,.375,.5,.625,.75,.875].map(u=>[null,u]);
+      for(const[t,u]of labs){const ph=Math.PI+(u-v)*6.283,[x,y]=this.P(ph,km+.02),sc=.8+.2*(1-Math.cos(ph))/2;
+        if(t===null)this.drawMoon(ctx,x,y,6.5*sc,u);else{ctx.font=`700 ${Math.round((t.length>2?12:14)*sc)}px Georgia,serif`;ctx.fillText(t,x,y)}}
       ctx.textBaseline='alphabetic'});
     ctx.restore()}
-  drawWindow(ctx){const{cx,cy,ry}=this,y1=cy+ry*1.05,y2=cy+ry*this.ROUT+2;ctx.save();ctx.strokeStyle='#7a1f12';ctx.lineWidth=2.5;rrect(ctx,cx-17,y1,34,y2-y1,6);ctx.stroke();
-    ctx.beginPath();ctx.moveTo(cx,y2+3);ctx.lineTo(cx-8,y2+13);ctx.lineTo(cx+8,y2+13);ctx.closePath();ctx.fillStyle='#7a1f12';ctx.fill();
-    const tm=Math.round(this.hour*60)%1440,hh=Math.floor(tm/60),mm=tm%60;ctx.fillStyle='#4a3a28';ctx.font='600 13px system-ui,sans-serif';ctx.textAlign='center';
-    ctx.fillText(`${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')} · ${this.seasonName()} · ${this.moonName()}`,cx,y2+30);ctx.restore()}
+  drawWindow(ctx){const{cx,cy,rx,ry}=this;ctx.save();
+    for(const R of this.RINGS){const ph=Math.PI+.5,[x,y]=this.P(ph,(R.a+R.b)/2);ctx.font='700 9px system-ui,sans-serif';const tw=ctx.measureText(R.name).width+10;
+      rrect(ctx,x-tw/2,y-7,tw,14,4);ctx.fillStyle='rgba(58,36,5,.85)';ctx.fill();ctx.fillStyle='#f6e7c1';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(R.name,x,y+.5);ctx.textBaseline='alphabetic'}
+    const y1=cy+ry*1.03,y2=cy+ry*this.ROUT+2,hw=21;ctx.fillStyle='rgba(255,250,235,.18)';rrect(ctx,cx-hw,y1,hw*2,y2-y1,6);ctx.fill();ctx.strokeStyle='#7a1f12';ctx.lineWidth=2.5;ctx.stroke();
+    ctx.strokeStyle='rgba(122,31,18,.6)';ctx.lineWidth=1;ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(cx,y1+2);ctx.lineTo(cx,y2-2);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='#7a1f12';for(const R of this.RINGS){const yy=cy+ry*R.a;ctx.beginPath();ctx.moveTo(cx-hw-1,yy-4);ctx.lineTo(cx-hw+5,yy);ctx.lineTo(cx-hw-1,yy+4);ctx.fill();ctx.beginPath();ctx.moveTo(cx+hw+1,yy-4);ctx.lineTo(cx+hw-5,yy);ctx.lineTo(cx+hw+1,yy+4);ctx.fill()}
+    ctx.beginPath();ctx.moveTo(cx,y2+2);ctx.lineTo(cx-7,y2+11);ctx.lineTo(cx+7,y2+11);ctx.closePath();ctx.fill();ctx.restore()}
+  hourStr(){const tm=Math.round(this.hour*60)%1440;return`${String(Math.floor(tm/60)).padStart(2,'0')}:${String(tm%60).padStart(2,'0')}`}
+  shortSeason(){const n=this.seasonName();return n.startsWith('Late summer')?'Late summer':n.startsWith('Late winter')?'Late winter':n}
+  cur(i){return[this.hourStr(),this.shortSeason(),this.moonName()][i]}
   G(x,y){return[this.cx-x*this.rx,this.cy+y*this.ry]}
-  update(dt){if(this.done){this.open=Math.min(1,this.open+dt*.8)}}
+  update(dt){if(this.done){this.open=Math.min(1,this.open+dt*.8)}if(this.glow){this.glow.t-=dt;if(this.glow.t<=0)this.glow=null}}
   near(){const t=this.tip();if(!t||t[2]<.9)return null;const nt=this.body().night;return this.marks.find(m=>(!m.night||nt)&&Math.hypot(m.x-t[0],m.y-t[1])<(m.tol||.055))||null}
   seasonName(){const a=((this.year%1)+1)%1,d=k=>Math.min(Math.abs(a-k),1-Math.abs(a-k));return d(0)<.04?'Midsummer':d(.5)<.04?'Midwinter':d(.25)<.04||d(.75)<.04?'Equinox':a<.5?'Late summer, autumn':'Late winter, spring'}
   moonName(){const m=((this.moon%1)+1)%1,i=this.illum();return i>.97?'Full moon':i<.03?'New moon':Math.abs(i-.5)<.06?(m<.5?'First quarter':'Last quarter'):m<.5?(i<.5?'Waxing crescent':'Waxing gibbous'):(i<.5?'Waning crescent':'Waning gibbous')}
@@ -560,16 +568,16 @@ class Sundial{
   lit(){return this.near()}
   drawPanel(ctx){const w=this.w,y0=this.pY,H=this.pH;ctx.save();
     rrect(ctx,10,y0,w-20,H,14);const pg=ctx.createLinearGradient(0,y0,0,y0+H);pg.addColorStop(0,'#f7f0de');pg.addColorStop(1,'#e6dac0');ctx.fillStyle=pg;ctx.shadowColor='rgba(60,40,20,.25)';ctx.shadowBlur=8;ctx.shadowOffsetY=2;ctx.fill();ctx.shadowColor='transparent';ctx.strokeStyle='#b8862e';ctx.lineWidth=2;ctx.stroke();
-    ctx.textAlign='left';ctx.fillStyle='#7a4f0e';ctx.font='700 12px system-ui,sans-serif';ctx.fillText('THE SAFE · THREE SETTINGS',24,y0+20);
-    ctx.textAlign='right';ctx.fillText('TRIES',w-24-3*14-4,y0+20);for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(w-24-i*14-5,y0+16,5,0,7);ctx.fillStyle=i<this.tries?'#b8862e':'rgba(90,70,45,.2)';ctx.fill()}
-    const lit=this.lit(),all=this.solved.every(Boolean);ctx.textAlign='left';ctx.fillStyle='#2a2118';ctx.font='italic 600 14px Georgia,serif';
-    ctx.fillText(lit?`The shadow lights ${lit.lab}.`:all?'Set the rings to match, then open the safe.':'Tap a card to work its puzzle.',24,y0+40);
-    const bw=96,sw=(w-48-bw-8-16)/3,sh=60,sy=y0+H-sh-10;this.slotBtns=[];
-    for(let i=0;i<3;i++){const x=24+i*(sw+8),S=this.SUBS[i],ok=this.solved[i];rrect(ctx,x,sy,sw,sh,9);ctx.fillStyle=ok?'#fbf3dc':'#f3ead6';ctx.fill();ctx.strokeStyle=ok?'#b8862e':'#c9bca3';ctx.lineWidth=ok?2:1.25;ctx.stroke();
-      this.drawIcon(ctx,S.src,x+16,sy+20);ctx.fillStyle='#7a4f0e';ctx.font='700 10px system-ui,sans-serif';ctx.textAlign='left';ctx.fillText(S.ring.toUpperCase(),x+30,sy+18);
-      ctx.fillStyle=ok?'#2a2118':'rgba(60,45,30,.45)';ctx.font=`600 ${sw<90?12:14}px Georgia,serif`;ctx.textAlign='center';ctx.fillText(ok?S.show:'?',x+sw/2,sy+46);this.slotBtns.push([x,sy,sw,sh,i])}
-    const bx=w-24-bw;rrect(ctx,bx,sy,bw,sh,12);ctx.fillStyle=lit?'#e9b44c':'#e3d8c2';ctx.fill();ctx.strokeStyle=lit?'#a8740f':'#c9bca3';ctx.lineWidth=1.5;ctx.stroke();
-    ctx.fillStyle=lit?'#2a2118':'#6e604e';ctx.font='600 15px system-ui,sans-serif';ctx.textAlign='center';ctx.fillText(this.done?'Open!':'Open safe',bx+bw/2,sy+sh/2+5);this.tryBtn=[bx,sy,bw,sh];ctx.restore()}
+    ctx.textAlign='left';ctx.fillStyle='#7a4f0e';ctx.font='700 12px system-ui,sans-serif';ctx.fillText('THE SAFE · CURRENT SETTINGS',22,y0+20);
+    ctx.textAlign='right';ctx.fillText('TRIES',w-22-3*14-4,y0+20);for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(w-22-i*14-5,y0+16,5,0,7);ctx.fillStyle=i<this.tries?'#b8862e':'rgba(90,70,45,.2)';ctx.fill()}
+    const lit=this.lit(),gap=6,sw=(w-44-2*gap)/3,sh=72,sy=y0+30;this.slotBtns=[];
+    for(let i=0;i<3;i++){const x=22+i*(sw+gap),S=this.SUBS[i],ok=this.solved[i],cv=this.cur(i),match=ok&&cv===S.show;
+      rrect(ctx,x,sy,sw,sh,9);ctx.fillStyle=match?'#eef3df':ok?'#fbf3dc':'#f3ead6';ctx.fill();ctx.strokeStyle=match?'#5f7f2a':ok?'#b8862e':'#c9bca3';ctx.lineWidth=match||ok?2:1.25;ctx.stroke();
+      this.drawIcon(ctx,S.src,x+14,sy+16);ctx.fillStyle='#7a4f0e';ctx.font='700 10px system-ui,sans-serif';ctx.textAlign='left';ctx.fillText(S.ring.toUpperCase(),x+27,sy+19);
+      ctx.fillStyle='#2a2118';ctx.textAlign='center';let fs=16;ctx.font=`700 ${fs}px system-ui,sans-serif`;while(ctx.measureText(cv).width>sw-10&&fs>11){fs--;ctx.font=`700 ${fs}px system-ui,sans-serif`}ctx.fillText(cv,x+sw/2,sy+44);
+      ctx.font='600 11px system-ui,sans-serif';ctx.fillStyle=match?'#3f5a16':ok?'#7a4f0e':'rgba(60,45,30,.55)';ctx.fillText(match?`✓ ${S.show}`:ok?`Set to ${S.show}`:'Tap to solve',x+sw/2,sy+63);this.slotBtns.push([x,sy,sw,sh,i])}
+    const by=sy+sh+8,bh=y0+H-10-by;rrect(ctx,22,by,w-44,bh,12);ctx.fillStyle=lit?'#e9b44c':'#e3d8c2';ctx.fill();ctx.strokeStyle=lit?'#a8740f':'#c9bca3';ctx.lineWidth=1.5;ctx.stroke();
+    ctx.fillStyle=lit?'#2a2118':'#6e604e';ctx.font='600 15px system-ui,sans-serif';ctx.textAlign='center';ctx.fillText(this.done?'Open!':lit?`Open safe · ${lit.lab} is lit`:'Turn the rings to light a carving',w/2,by+bh/2+5);this.tryBtn=[22,by,w-44,bh];ctx.restore()}
   tier(){return this.skips||this.ads||this.cont?'bronze':this.hintsUsed?'silver':'gold'}
   inR(r,x,y){return x>=r[0]&&x<=r[0]+r[2]&&y>=r[1]&&y<=r[1]+r[3]}
   turn(x,y){const a=this.ang(x,y);let da=a-this.a0;da=(da+3*Math.PI)%(2*Math.PI)-Math.PI;this.a0=a;const k=this.drag;
@@ -577,7 +585,7 @@ class Sundial{
     const snap=(v,ps,t)=>{for(const p of ps){const dd=Math.min(Math.abs(v-p),1-Math.abs(v-p));if(dd<t)return p%1}return v};
     if(d.k==='year')this.year=snap(this.year,[0,.25,.5,.75,1],.015);if(d.k==='moon')this.moon=snap(this.moon,[.5,0,1],.015)}
   down(x,y){if(this.done)return;
-    const r=Math.hypot((x-this.cx)/this.rx,(y-this.cy)/this.ry);if(r>.9&&r<1.95){this.drag=r<1.27?'moon':r<1.47?'year':'hour';this.raw[this.drag]=this.rv(this.drag);this.a0=this.ang(x,y);buzz(4);return}
+    const r=Math.hypot((x-this.cx)/this.rx,(y-this.cy)/this.ry);if(r>.9&&r<2.15){this.drag=r<1.34?'moon':r<1.62?'year':'hour';this.raw[this.drag]=this.rv(this.drag);this.a0=this.ang(x,y);buzz(4);return}
     for(const r of this.slotBtns||[])if(this.inR(r,x,y)){buzz(6);openSub(this,r[4]);return}
     if(this.tryBtn&&this.inR(this.tryBtn,x,y))this.tryLock()}
   move(x,y){if(this.drag)this.turn(x,y)}
@@ -635,11 +643,11 @@ function renderSub(){const{sd,i}=app.sub,S=sd.SUBS[i],ok=sd.solved[i],t=sd.subTr
   const hb=$('subHint');hb.disabled=ok||sd.subHints[i]>=S.hints.length;hb.textContent=sd.subHints[i]>=S.hints.length?'No hints left':'Hint';$('subC').textContent=`Hint costs 1 Research (you have ${n})${n?'':', so it plays an ad'}. Watch ad gives ${t<=0?'+1 try':'+1 Research'}. Skip shows the answer; bronze at most.`;
   const ab=$('subAd');ab.disabled=ok;ab.textContent='Watch ad';
   $('subSkip').disabled=ok}
-function pickSub(k){const{sd,i}=app.sub,S=sd.SUBS[i];if(k===S.ans){sd.solved[i]=true;buzz([10,30,10]);renderSub();setTimeout(()=>hide('sub'),1200);return}
+function pickSub(k){const{sd,i}=app.sub,S=sd.SUBS[i];if(k===S.ans){sd.solved[i]=true;sd.glow={k:['hour','year','moon'][i],t:3};buzz([10,30,10]);renderSub();setTimeout(()=>hide('sub'),1200);return}
   sd.wrong[i].push(k);sd.subTries[i]--;buzz(30);renderSub()}
 $('subHint').onclick=()=>{const{sd,i}=app.sub,n=research();if(n>0){save.research=n-1;persist()}else{sd.ads++;toast('Ad placeholder: hint unlocked.')}sd.subHints[i]++;sd.hintsUsed++;renderSub()};
 $('subAd').onclick=()=>{const{sd,i}=app.sub;sd.ads++;if(sd.subTries[i]<=0){sd.subTries[i]=1;toast('Ad placeholder: +1 try.')}else{save.research=research()+1;persist();toast('Ad placeholder: +1 Research.')}renderSub()};
-$('subSkip').onclick=()=>{const{sd,i}=app.sub,S=sd.SUBS[i];sd.skips++;sd.solved[i]=true;renderSub();toast(`Skipped. The answer is ${S.show}. This puzzle can earn bronze at most.`)};
+$('subSkip').onclick=()=>{const{sd,i}=app.sub,S=sd.SUBS[i];sd.skips++;sd.solved[i]=true;sd.glow={k:['hour','year','moon'][i],t:3};renderSub();toast(`Skipped. The answer is ${S.show}. This puzzle can earn bronze at most.`)};
 $('subClose').onclick=()=>hide('sub');
 const COOL_MS=3*60*1000;
 function outOfTries(sd){const n=research(),adOk=sd.adCont<2;
