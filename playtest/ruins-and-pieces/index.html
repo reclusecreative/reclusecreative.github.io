@@ -74,7 +74,7 @@ body.dark{background:#1b1510}
     <canvas id="sealC" width="320" height="320" aria-hidden="true"></canvas><h2 id="ovT"></h2><p id="ovP"></p><div class="stats" id="ovS"></div>
     <div class="row"><button id="ovA">Play again</button><button id="ovB" class="primary"></button></div></div></div>
   <div id="menu" class="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="menuT">
-    <h2 id="menuT">Ruins &amp; Pieces</h2><p>Prototype 0.28 · <span id="credits"></span></p>
+    <h2 id="menuT">Ruins &amp; Pieces</h2><p>Prototype 0.29 · <span id="credits"></span></p>
     <div class="row"><button id="restart">Restart level</button><button id="replayStory">Replay story</button></div>
     <div id="levels"></div>
     <div class="row"><button id="sealsBtn">Seals</button><button id="fullBtn">Full screen</button><button id="unlockAll">Unlock all levels</button></div>
@@ -96,7 +96,7 @@ body.dark{background:#1b1510}
 <script>
 
 {
-const VERSION = '0.28';
+const VERSION = '0.29';
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* ---------- seeded randomness (E13) ---------- */
@@ -490,7 +490,7 @@ class Sundial{
   tip(){const b=this.body();if(b.el<=.5||b.light<.12)return null;const L=this.H/Math.tan(b.el*Math.PI/180);return[b.dir[0]*L,b.dir[1]*L,b.light]}
   layout(w,h){this.w=w;this.h=h;this.propH=Math.min(120,h*.17);
     this.RINGS=[{k:'moon',a:1.06,b:1.34,name:'MOON'},{k:'year',a:1.34,b:1.62,name:'SEASON'},{k:'hour',a:1.62,b:1.9,name:'HOUR'}];this.ROUT=1.9;this.TILT=.62;
-    const top=74,bot=h-this.propH-18,rw=Math.min((w/2-4)/this.ROUT,170);this.TILT=Math.min(.85,Math.max(.55,(bot-top)/(2*this.ROUT*rw)));this.rx=Math.min(rw,(bot-top)/(2*this.ROUT*this.TILT));this.ry=this.rx*this.TILT;this.cx=w/2;this.cy=(top+bot)/2;}
+    const top=70,bot=h-this.propH-58,rw=Math.min((w/2-4)/this.ROUT,170);this.TILT=Math.min(.85,Math.max(.55,(bot-top)/(2*this.ROUT*rw)));this.rx=Math.min(rw,(bot-top)/(2*this.ROUT*this.TILT));this.ry=this.rx*this.TILT;this.cx=w/2;this.cy=(top+bot)/2;}
   rv(k){return k==='hour'?this.hour/24:k==='year'?this.year:this.moon}
   P(phi,k){return[this.cx+Math.sin(phi)*this.rx*k,this.cy-Math.cos(phi)*this.ry*k]}
   ang(x,y){return Math.atan2((x-this.cx)/this.rx,-(y-this.cy)/this.ry)}
@@ -517,7 +517,7 @@ class Sundial{
   G(x,y){return[this.cx-x*this.rx,this.cy+y*this.ry]}
   update(dt){if(this.done){this.open=Math.min(1,this.open+dt*.8)}if(this.glow){this.glow.t-=dt;if(this.glow.t<=0)this.glow=null}}
   near(){const t=this.tip();if(!t||t[2]<.9)return null;const nt=this.body().night;return this.marks.find(m=>(!m.night||nt)&&Math.hypot(m.x-t[0],m.y-t[1])<(m.tol||.055))||null}
-  seasonName(){const a=((this.year%1)+1)%1,d=k=>Math.min(Math.abs(a-k),1-Math.abs(a-k));return d(0)<.04?'Midsummer':d(.5)<.04?'Midwinter':d(.25)<.04||d(.75)<.04?'Equinox':a<.5?'Late summer, autumn':'Late winter, spring'}
+  seasonName(){const a=((this.year%1)+1)%1,d=k=>Math.min(Math.abs(a-k),1-Math.abs(a-k));return d(0)<.04?'Midsummer':d(.5)<.04?'Midwinter':d(.25)<.04?'Autumn equinox':d(.75)<.04?'Spring equinox':a<.25?'Late summer':a<.5?'Autumn':a<.75?'Winter':'Spring'}
   moonName(){const m=((this.moon%1)+1)%1,i=this.illum();return i>.97?'Full moon':i<.03?'New moon':Math.abs(i-.5)<.06?(m<.5?'First quarter':'Last quarter'):m<.5?(i<.5?'Waxing crescent':'Waxing gibbous'):(i<.5?'Waning crescent':'Waning gibbous')}
   drawMoon(ctx,x,y,r,m){const i=(1-Math.cos(2*Math.PI*m))/2;ctx.save();ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle='#3d4460';ctx.fill();
     const waxing=((m%1)+1)%1<.5,k=Math.cos(Math.PI*i);ctx.beginPath();ctx.arc(x,y,r,-Math.PI/2,Math.PI/2,!waxing);ctx.ellipse(x,y,Math.abs(k)*r,r,0,Math.PI/2,-Math.PI/2,(k>0)===waxing?true:false);
@@ -546,11 +546,16 @@ class Sundial{
       const a=this.G(pr[0],pr[1]),c=this.G(-pr[0],-pr[1]);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(e[0],e[1]);ctx.lineTo(c[0],c[1]);ctx.closePath();ctx.fillStyle=b.night?`rgba(10,12,30,${.5*t[2]})`:'rgba(40,28,15,.55)';ctx.fill();ctx.restore()}
     const gh=Math.min(90,ry*1.4);this.gn=[cx,cy-gh/2,gh];ctx.beginPath();ctx.moveTo(cx-7,cy);ctx.lineTo(cx+7,cy);ctx.lineTo(cx+2,cy-gh);ctx.lineTo(cx-2,cy-gh);ctx.closePath();const gg=ctx.createLinearGradient(cx-7,0,cx+7,0);gg.addColorStop(0,'#6f6250');gg.addColorStop(1,'#a89a82');ctx.fillStyle=gg;ctx.fill();
     if(nm){ctx.strokeStyle=`rgba(242,193,78,${.5+.4*Math.sin(performance.now()/250)})`;ctx.lineWidth=3;ctx.stroke()}ctx.restore();
-    this.drawWindow(ctx);this.drawProps(ctx);
+    this.drawWindow(ctx);this.drawReadout(ctx,nm);this.drawProps(ctx);
     if(this.done){ctx.fillStyle=`rgba(20,14,9,${.5*this.open})`;ctx.fillRect(0,0,w,h)}
     ctx.textAlign='left'}
-  drawSigil(ctx,x,y,on,night){ctx.save();if(on){ctx.beginPath();ctx.arc(x,y,16,0,7);ctx.fillStyle=night?'rgba(220,230,255,.55)':'rgba(255,230,150,.7)';ctx.fill()}
-    ctx.strokeStyle=on?'#2a2118':'rgba(70,52,32,.7)';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(x,y-3,4,0,7);ctx.moveTo(x-2,y);ctx.lineTo(x-3.5,y+7);ctx.lineTo(x+3.5,y+7);ctx.lineTo(x+2,y);ctx.stroke();ctx.beginPath();ctx.ellipse(x,y+1,9,11,0,0,7);ctx.stroke();ctx.restore()}
+  drawReadout(ctx,nm){const y=this.cy+this.ry*this.ROUT+46;ctx.save();ctx.textAlign='center';
+    if(nm){ctx.fillStyle='#1f6b2e';ctx.font='700 17px system-ui,sans-serif';ctx.fillText('The keyhole is lit. Press the gnomon.',this.w/2,y)}
+    else{const k=this.active;if(k){const lab={hour:'Hour',year:'Season',moon:'Moon'}[k],val=k==='hour'?this.hourStr():k==='year'?this.seasonName():this.moonName();
+      ctx.fillStyle='#7a4f0e';ctx.font='700 12px system-ui,sans-serif';ctx.fillText(lab.toUpperCase(),this.w/2,y-14);ctx.fillStyle='#2a2118';ctx.font='600 19px Georgia,serif';ctx.fillText(val,this.w/2,y+6)}}
+    ctx.restore()}
+  drawSigil(ctx,x,y,on,night){ctx.save();if(on){const p=.5+.5*Math.sin(performance.now()/220);ctx.beginPath();ctx.arc(x,y,18+p*6,0,7);ctx.fillStyle=`rgba(90,200,110,${.25+.2*p})`;ctx.fill();ctx.beginPath();ctx.arc(x,y,15,0,7);ctx.fillStyle='rgba(120,220,130,.85)';ctx.fill();ctx.strokeStyle='#1f6b2e';ctx.lineWidth=2;ctx.stroke()}
+    ctx.strokeStyle=on?'#0f3d18':'rgba(70,52,32,.7)';ctx.lineWidth=on?2.2:1.6;ctx.beginPath();ctx.arc(x,y-3,4,0,7);ctx.moveTo(x-2,y);ctx.lineTo(x-3.5,y+7);ctx.lineTo(x+3.5,y+7);ctx.lineTo(x+2,y);ctx.stroke();ctx.beginPath();ctx.ellipse(x,y+1,9,11,0,0,7);ctx.stroke();ctx.restore()}
   drawProps(ctx){const{w,h}=this,y0=h-this.propH-6,ph=this.propH;this.props=[];ctx.save();
     const sz=Math.min(ph,96),slots=[[w*.2,'tablet',0],[w*.5,'pedestal',2],[w*.8,'journal',1]];
     for(const[x,kind,i]of slots){const y=y0+ph/2,ok=this.solved[i];ctx.save();ctx.translate(x,y);const k=sz/96;ctx.scale(k,k);
@@ -590,7 +595,7 @@ class Sundial{
   down(x,y){if(this.done)return;
     for(const r of this.props||[])if(this.inR(r,x,y)){buzz(6);openSub(this,r[4]);return}
     const g=this.gn;if(g&&Math.abs(x-g[0])<26&&Math.abs(y-g[1])<g[2]/2+16){this.tryLock();return}
-    const r=Math.hypot((x-this.cx)/this.rx,(y-this.cy)/this.ry);if(r>.9&&r<2.15){this.drag=r<1.34?'moon':r<1.62?'year':'hour';this.raw[this.drag]=this.rv(this.drag);this.a0=this.ang(x,y);buzz(4);return}}
+    const r=Math.hypot((x-this.cx)/this.rx,(y-this.cy)/this.ry);if(r>.9&&r<2.15){this.drag=r<1.34?'moon':r<1.62?'year':'hour';this.active=this.drag;this.raw[this.drag]=this.rv(this.drag);this.a0=this.ang(x,y);buzz(4);return}}
   move(x,y){if(this.drag)this.turn(x,y)}
   up(){this.drag=null}
   tryLock(){const m=this.lit();if(!m){toast('The gnomon will not press down.');buzz(15);return}
